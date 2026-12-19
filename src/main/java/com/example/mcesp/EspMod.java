@@ -14,7 +14,7 @@ public class EspMod
     public EspMod()
     {
         EspConfig.load();
-        MinecraftForge.EVENT_BUS.register(EspRenderer.class);
+        MinecraftForge.EVENT_BUS.register(new EspRenderer());
         LOGGER.info("Example ESP loaded");
     }
 }
