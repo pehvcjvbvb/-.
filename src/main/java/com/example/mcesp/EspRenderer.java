@@ -1,185 +1,198 @@
 package com.example.mcesp;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 
 import java.util.List;
 
-public class EspRenderer
-{
+public class EspRenderer {
     private static final Minecraft MC = Minecraft.getInstance();
 
-    // ------------------------------------------------------------
-    // Клавиши
-    // ------------------------------------------------------------
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event)
-    {
+    public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        if (MC.player == null) return;
 
-        while (KeyBindings.toggleEsp.consumeClick())
-        {
-            EspConfig.espEnabled = !EspConfig.espEnabled;
-            EspConfig.save();
+        if (KeyBindings.toggleEsp != null) {
+            while (KeyBindings.toggleEsp.consumeClick()) {
+                EspConfig.espEnabled = !EspConfig.espEnabled;
+                EspConfig.save();
+                MC.player.displayClientMessage(
+                        Component.literal("§b[ESP] §fПодсветка мобов: " + (EspConfig.espEnabled ? "§aВКЛ" : "§cВЫКЛ")),
+                        true
+                );
+            }
         }
-        while (KeyBindings.toggleTracers.consumeClick())
-        {
-            EspConfig.tracersEnabled = !EspConfig.tracersEnabled;
-            EspConfig.save();
+
+        if (KeyBindings.toggleTracers != null) {
+            while (KeyBindings.toggleTracers.consumeClick()) {
+                EspConfig.tracersEnabled = !EspConfig.tracersEnabled;
+                EspConfig.save();
+                MC.player.displayClientMessage(
+                        Component.literal("§b[ESP] §fТрейсеры (линии): " + (EspConfig.tracersEnabled ? "§aВКЛ" : "§cВЫКЛ")),
+                        true
+                );
+            }
         }
-        while (KeyBindings.toggleXray.consumeClick())
-        {
-            EspConfig.xrayEnabled = !EspConfig.xrayEnabled;
-            EspConfig.save();
+
+        if (KeyBindings.toggleXray != null) {
+            while (KeyBindings.toggleXray.consumeClick()) {
+                EspConfig.xrayEnabled = !EspConfig.xrayEnabled;
+                EspConfig.save();
+                rebuildChunks();
+                MC.player.displayClientMessage(
+                        Component.literal("§b[ESP] §fX-Ray: " + (EspConfig.xrayEnabled ? "§aВКЛ" : "§cВЫКЛ")),
+                        true
+                );
+            }
+        }
+
+        if (KeyBindings.openMenu != null) {
+            while (KeyBindings.openMenu.consumeClick()) {
+                MC.setScreen(new EspScreen());
+            }
         }
     }
 
-    // ------------------------------------------------------------
-    // Основной рендер ESP
-    // ------------------------------------------------------------
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event)
-    {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
-            return;
+    public static void rebuildChunks() {
+        if (MC.levelRenderer != null) {
+            MC.levelRenderer.allChanged();
+        }
+    }
 
-        if (!EspConfig.espEnabled && !EspConfig.tracersEnabled)
-            return;
+    @SubscribeEvent
+    public void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        if (!EspConfig.espEnabled && !EspConfig.tracersEnabled) return;
 
         Level level = MC.level;
         LocalPlayer player = MC.player;
-        if (level == null || player == null)
-            return;
+        if (level == null || player == null) return;
 
-        PoseStack poseStack = new PoseStack();
-        poseStack.mulPoseMatrix(event.getPoseStack().last().pose());
-        
+        PoseStack poseStack = event.getPoseStack();
         Vec3 cameraPos = event.getCamera().getPosition();
+        float partialTick = event.getPartialTick();
 
-        // ---- ESP ----
-        if (EspConfig.espEnabled)
-        {
-            AABB search = player.getBoundingBox()
-                    .inflate(EspConfig.espRange);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.lineWidth(2.0f);
 
-            List<Entity> entities = level.getEntities(player, search, e -> e instanceof LivingEntity);
-
-            for (Entity entity : entities)
-            {
-                if (entity == player) continue;
-
-                AABB box = entity.getBoundingBox();
-                drawBox(poseStack, cameraPos, box, colorFor(entity));
-            }
-        }
-
-        // ---- Tracers ----
-        if (EspConfig.tracersEnabled)
-        {
-            AABB search = player.getBoundingBox()
-                    .inflate(EspConfig.tracerRange);
-
-            List<Entity> entities = level.getEntities(player, search, e -> e instanceof LivingEntity);
-
-            Vec3 eye = player.getEyePosition();
-            for (Entity entity : entities)
-            {
-                if (entity == player) continue;
-
-                Vec3 target = entity.getBoundingBox().getCenter();
-                drawLine(poseStack, cameraPos, eye, target, colorFor(entity));
-            }
-        }
-    }
-
-    // ------------------------------------------------------------
-    // Утилиты рендера
-    // ------------------------------------------------------------
-    private static int colorFor(Entity entity)
-    {
-        if (entity instanceof Player) return 0xFFFF0000;      // красный — игроки
-        if (entity instanceof net.minecraft.world.entity.monster.Enemy) return 0xFFFF5500; // оранжевый — враждебные
-        return 0xFF00FF00;                                    // зелёный — остальные
-    }
-
-    private static void drawBox(PoseStack poseStack, Vec3 cameraPos, AABB box, int argb)
-    {
-        LevelRenderer levelRenderer = MC.levelRenderer;
-        VertexConsumer consumer = MC.renderBuffers().bufferSource()
-                .getBuffer(RenderType.lines());
-
-        double x = box.minX - cameraPos.x;
-        double y = box.minY - cameraPos.y;
-        double z = box.minZ - cameraPos.z;
-        double x2 = box.maxX - cameraPos.x;
-        double y2 = box.maxY - cameraPos.y;
-        double z2 = box.maxZ - cameraPos.z;
+        Tesselator tesselator = Tesselator.getInstance();
+        BufferBuilder buffer = tesselator.getBuilder();
+        buffer.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         Matrix4f pose = poseStack.last().pose();
 
-        // Нижняя грань
-        line(consumer, pose, x, y, z, x2, y, z, argb);
-        line(consumer, pose, x2, y, z, x2, y, z2, argb);
-        line(consumer, pose, x2, y, z2, x, y, z2, argb);
-        line(consumer, pose, x, y, z2, x, y, z, argb);
-        // Верхняя грань
-        line(consumer, pose, x, y2, z, x2, y2, z, argb);
-        line(consumer, pose, x2, y2, z, x2, y2, z2, argb);
-        line(consumer, pose, x2, y2, z2, x, y2, z2, argb);
-        line(consumer, pose, x, y2, z2, x, y2, z, argb);
-        // Вертикали
-        line(consumer, pose, x, y, z, x, y2, z, argb);
-        line(consumer, pose, x2, y, z, x2, y2, z, argb);
-        line(consumer, pose, x2, y, z2, x2, y2, z2, argb);
-        line(consumer, pose, x, y, z2, x, y2, z2, argb);
+        if (EspConfig.espEnabled) {
+            AABB search = player.getBoundingBox().inflate(EspConfig.espRange);
+            List<Entity> entities = level.getEntities(player, search, e -> e instanceof LivingEntity);
+
+            for (Entity entity : entities) {
+                if (entity == player) continue;
+
+                double ix = entity.xOld + (entity.getX() - entity.xOld) * partialTick - entity.getX();
+                double iy = entity.yOld + (entity.getY() - entity.yOld) * partialTick - entity.getY();
+                double iz = entity.zOld + (entity.getZ() - entity.zOld) * partialTick - entity.getZ();
+
+                AABB box = entity.getBoundingBox().move(ix, iy, iz);
+                drawBox(buffer, pose, cameraPos, box, colorFor(entity));
+            }
+        }
+
+        if (EspConfig.tracersEnabled) {
+            AABB search = player.getBoundingBox().inflate(EspConfig.tracerRange);
+            List<Entity> entities = level.getEntities(player, search, e -> e instanceof LivingEntity);
+
+            Vec3 lookVec = player.getViewVector(partialTick);
+            Vec3 start = cameraPos.add(lookVec.x * 0.5, lookVec.y * 0.5, lookVec.z * 0.5);
+
+            for (Entity entity : entities) {
+                if (entity == player) continue;
+
+                double ix = entity.xOld + (entity.getX() - entity.xOld) * partialTick;
+                double iy = entity.yOld + (entity.getY() - entity.yOld) * partialTick + entity.getBbHeight() * 0.5;
+                double iz = entity.zOld + (entity.getZ() - entity.zOld) * partialTick;
+
+                drawLine(buffer, pose, cameraPos, start, new Vec3(ix, iy, iz), colorFor(entity));
+            }
+        }
+
+        tesselator.end();
+
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableBlend();
     }
 
-    private static void drawLine(PoseStack poseStack, Vec3 cameraPos, Vec3 from, Vec3 to, int argb)
-    {
-        VertexConsumer consumer = MC.renderBuffers().bufferSource()
-                .getBuffer(RenderType.lines());
-        Matrix4f pose = poseStack.last().pose();
+    private static int colorFor(Entity entity) {
+        if (entity instanceof Player) return 0xFFFF0000;
+        if (entity instanceof Enemy) return 0xFFFF5500;
+        return 0xFF00FF00;
+    }
 
-        line(consumer,
+    private static void drawBox(BufferBuilder buffer, Matrix4f pose, Vec3 cameraPos, AABB box, int argb) {
+        float x = (float) (box.minX - cameraPos.x);
+        float y = (float) (box.minY - cameraPos.y);
+        float z = (float) (box.minZ - cameraPos.z);
+        float x2 = (float) (box.maxX - cameraPos.x);
+        float y2 = (float) (box.maxY - cameraPos.y);
+        float z2 = (float) (box.maxZ - cameraPos.z);
+
+        line(buffer, pose, x, y, z, x2, y, z, argb);
+        line(buffer, pose, x2, y, z, x2, y, z2, argb);
+        line(buffer, pose, x2, y, z2, x, y, z2, argb);
+        line(buffer, pose, x, y, z2, x, y, z, argb);
+
+        line(buffer, pose, x, y2, z, x2, y2, z, argb);
+        line(buffer, pose, x2, y2, z, x2, y2, z2, argb);
+        line(buffer, pose, x2, y2, z2, x, y2, z2, argb);
+        line(buffer, pose, x, y2, z2, x, y2, z, argb);
+
+        line(buffer, pose, x, y, z, x, y2, z, argb);
+        line(buffer, pose, x2, y, z, x2, y2, z, argb);
+        line(buffer, pose, x2, y, z2, x2, y2, z2, argb);
+        line(buffer, pose, x, y, z2, x, y2, z2, argb);
+    }
+
+    private static void drawLine(BufferBuilder buffer, Matrix4f pose, Vec3 cameraPos, Vec3 from, Vec3 to, int argb) {
+        line(
+                buffer,
                 pose,
-                from.x - cameraPos.x, from.y - cameraPos.y, from.z - cameraPos.z,
-                to.x - cameraPos.x, to.y - cameraPos.y, to.z - cameraPos.z,
-                argb);
+                (float) (from.x - cameraPos.x), (float) (from.y - cameraPos.y), (float) (from.z - cameraPos.z),
+                (float) (to.x - cameraPos.x), (float) (to.y - cameraPos.y), (float) (to.z - cameraPos.z),
+                argb
+        );
     }
 
-    private static void line(VertexConsumer consumer, Matrix4f pose,
-                             double x1, double y1, double z1,
-                             double x2, double y2, double z2,
-                             int argb)
-    {
+    private static void line(BufferBuilder buffer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
         int a = (argb >> 24) & 0xFF;
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;
 
-        consumer.vertex(pose, (float)x1, (float)y1, (float)z1)
-                .color(r, g, b, a)
-                .normal(0, 1, 0)
-                .endVertex();
-        consumer.vertex(pose, (float)x2, (float)y2, (float)z2)
-                .color(r, g, b, a)
-                .normal(0, 1, 0)
-                .endVertex();
+        buffer.vertex(pose, x1, y1, z1).color(r, g, b, a).endVertex();
+        buffer.vertex(pose, x2, y2, z2).color(r, g, b, a).endVertex();
     }
 }
