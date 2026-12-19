@@ -105,10 +105,15 @@ public class EspScreen extends Screen
     }
 
     @Override
+    public void renderBackground(GuiGraphics gg)
+    {
+        gg.fillGradient(0, 0, this.width, this.height, 0x44203060, 0x66506090);
+    }
+
+    @Override
     public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick)
     {
-        this.renderBackground(gg, mouseX, mouseY, partialTick);
-        gg.fillGradient(0, 0, this.width, this.height, 0x44203060, 0x66506090);
+        super.render(gg, mouseX, mouseY, partialTick);
 
         // Шапка
         gg.fill(4, 4, 86, 28, 0xFFD35400);
@@ -130,9 +135,6 @@ public class EspScreen extends Screen
         String searchLabel = "Search:";
         int slw = this.font.width(searchLabel);
         gg.drawString(this.font, searchLabel, (this.width - slw) / 2, 74, 0xFFFFFFFF, true);
-
-        // Сначала виджеты (EditBox), потом сетка поверх
-        super.render(gg, mouseX, mouseY, partialTick);
 
         drawGrid(gg, mouseX, mouseY);
         drawScrollbar(gg);
