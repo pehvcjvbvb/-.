@@ -143,7 +143,6 @@ public class EspRenderer {
 
         tesselator.end();
 
-        // Отрисовка табличек (Ник, HP, Расстояние) сквозь стены
         if (EspConfig.espEnabled) {
             AABB search = player.getBoundingBox().inflate(EspConfig.espRange);
             List<Entity> entities = level.getEntities(player, search, e -> e instanceof LivingEntity);
@@ -171,7 +170,6 @@ public class EspRenderer {
         float hp = entity.getHealth();
         float maxHp = entity.getMaxHealth();
 
-        // Цвет HP в зависимости от процента здоровья
         String hpColor = (hp / maxHp > 0.6f) ? "§a" : (hp / maxHp > 0.3f) ? "§e" : "§c";
         String name = entity.getDisplayName().getString();
         String text = String.format("§f%s %s%.1f❤ §7[%.0fм]", name, hpColor, hp, dist);
@@ -180,7 +178,6 @@ public class EspRenderer {
         poseStack.translate(ix - cameraPos.x, iy - cameraPos.y, iz - cameraPos.z);
         poseStack.mulPose(MC.getEntityRenderDispatcher().cameraOrientation());
 
-        // Масштабируем текст так, чтобы он читался и вблизи, и издалека
         float scale = (float) Math.max(0.025, dist * 0.0032);
         poseStack.scale(-scale, -scale, scale);
 
@@ -188,7 +185,6 @@ public class EspRenderer {
         Font font = MC.font;
         float textWidth = font.width(text) / 2.0f;
 
-        // Полупрозрачный чёрный фон за текстом (Font.DisplayMode.SEE_THROUGH рисует сквозь стены)
         font.drawInBatch(
                 text,
                 -textWidth,
@@ -239,3 +235,9 @@ public class EspRenderer {
         line(
                 buffer,
                 pose,
+                (float) (from.x - cameraPos.x), (float) (from.y - cameraPos.y), (float) (from.z - cameraPos.z),
+                (float) (to.x - cameraPos.x), (float) (to.y - cameraPos.y), (float) (to.z - cameraPos.z),
+                argb
+        );
+    }
+
