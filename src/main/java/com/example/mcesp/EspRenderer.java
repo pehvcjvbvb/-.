@@ -12,6 +12,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -114,9 +115,9 @@ public class EspRenderer {
             for (Entity entity : entities) {
                 if (entity == player) continue;
 
-                double ix = entity.xOld + (entity.getX() - entity.xOld) * partialTick - entity.getX();
-                double iy = entity.yOld + (entity.getY() - entity.yOld) * partialTick - entity.getY();
-                double iz = entity.zOld + (entity.getZ() - entity.zOld) * partialTick - entity.getZ();
+                double ix = Mth.lerp(partialTick, entity.xOld, entity.getX()) - entity.getX();
+                double iy = Mth.lerp(partialTick, entity.yOld, entity.getY()) - entity.getY();
+                double iz = Mth.lerp(partialTick, entity.zOld, entity.getZ()) - entity.getZ();
 
                 AABB box = entity.getBoundingBox().move(ix, iy, iz);
                 drawBox(buffer, pose, cameraPos, box, colorFor(entity));
@@ -133,9 +134,9 @@ public class EspRenderer {
             for (Entity entity : entities) {
                 if (entity == player) continue;
 
-                double ix = entity.xOld + (entity.getX() - entity.xOld) * partialTick;
-                double iy = entity.yOld + (entity.getY() - entity.yOld) * partialTick + entity.getBbHeight() * 0.5;
-                double iz = entity.zOld + (entity.getZ() - entity.zOld) * partialTick;
+                double ix = Mth.lerp(partialTick, entity.xOld, entity.getX());
+                double iy = Mth.lerp(partialTick, entity.yOld, entity.getY()) + entity.getBbHeight() * 0.5;
+                double iz = Mth.lerp(partialTick, entity.zOld, entity.getZ());
 
                 drawLine(buffer, pose, cameraPos, start, new Vec3(ix, iy, iz), colorFor(entity));
             }
@@ -162,9 +163,9 @@ public class EspRenderer {
     }
 
     private static void renderNametag(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, LivingEntity entity, LocalPlayer player, Vec3 cameraPos, float partialTick) {
-        double ix = entity.xOld + (entity.getX() - entity.xOld) * partialTick;
-        double iy = entity.yOld + (entity.getY() - entity.yOld) * partialTick + entity.getBbHeight() + 0.55;
-        double iz = entity.zOld + (entity.getZ() - entity.zOld) * partialTick;
+        double ix = Mth.lerp(partialTick, entity.xOld, entity.getX());
+        double iy = Mth.lerp(partialTick, entity.yOld, entity.getY()) + entity.getBbHeight() + 0.55;
+        double iz = Mth.lerp(partialTick, entity.zOld, entity.getZ());
 
         double dist = player.distanceTo(entity);
         float hp = entity.getHealth();
@@ -172,7 +173,7 @@ public class EspRenderer {
 
         String hpColor = (hp / maxHp > 0.6f) ? "§a" : (hp / maxHp > 0.3f) ? "§e" : "§c";
         String name = entity.getDisplayName().getString();
-        String text = String.format("§f%s %s%.1f❤ §7[%.0fм]", name, hpColor, hp, dist);
+        String text = String.format("§f%s %s%.1f HP §7[%.0fм]", name, hpColor, hp, dist);
 
         poseStack.pushPose();
         poseStack.translate(ix - cameraPos.x, iy - cameraPos.y, iz - cameraPos.z);
@@ -241,13 +242,3 @@ public class EspRenderer {
         );
     }
 
-    private static void line(BufferBuilder buffer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
-        int a = (argb >> 24) & 0xFF;
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
-
-        buffer.vertex(pose, x1, y1, z1).color(r, g, b, a).endVertex();
-        buffer.vertex(pose, x2, y2, z2).color(r, g, b, a).endVertex();
-    }
-}
