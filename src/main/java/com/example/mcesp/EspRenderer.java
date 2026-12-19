@@ -7,8 +7,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +39,7 @@ public class EspRenderer {
                 EspConfig.espEnabled = !EspConfig.espEnabled;
                 EspConfig.save();
                 MC.player.displayClientMessage(
-                        Component.literal("§b[ESP] §fПодсветка мобов: " + (EspConfig.espEnabled ? "§aВКЛ" : "§cВЫКЛ")),
+                        Component.literal("§b[ESP] §fПодсветка и таблички: " + (EspConfig.espEnabled ? "§aВКЛ" : "§cВЫКЛ")),
                         true
                 );
             }
@@ -141,9 +143,66 @@ public class EspRenderer {
 
         tesselator.end();
 
+        // Отрисовка табличек (Ник, HP, Расстояние) сквозь стены
+        if (EspConfig.espEnabled) {
+            AABB search = player.getBoundingBox().inflate(EspConfig.espRange);
+            List<Entity> entities = level.getEntities(player, search, e -> e instanceof LivingEntity);
+            MultiBufferSource.BufferSource bufferSource = MC.renderBuffers().bufferSource();
+
+            for (Entity entity : entities) {
+                if (entity == player || !(entity instanceof LivingEntity living)) continue;
+                renderNametag(poseStack, bufferSource, living, player, cameraPos, partialTick);
+            }
+
+            bufferSource.endBatch();
+        }
+
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.disableBlend();
+    }
+
+    private static void renderNametag(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, LivingEntity entity, LocalPlayer player, Vec3 cameraPos, float partialTick) {
+        double ix = entity.xOld + (entity.getX() - entity.xOld) * partialTick;
+        double iy = entity.yOld + (entity.getY() - entity.yOld) * partialTick + entity.getBbHeight() + 0.55;
+        double iz = entity.zOld + (entity.getZ() - entity.zOld) * partialTick;
+
+        double dist = player.distanceTo(entity);
+        float hp = entity.getHealth();
+        float maxHp = entity.getMaxHealth();
+
+        // Цвет HP в зависимости от процента здоровья
+        String hpColor = (hp / maxHp > 0.6f) ? "§a" : (hp / maxHp > 0.3f) ? "§e" : "§c";
+        String name = entity.getDisplayName().getString();
+        String text = String.format("§f%s %s%.1f❤ §7[%.0fм]", name, hpColor, hp, dist);
+
+        poseStack.pushPose();
+        poseStack.translate(ix - cameraPos.x, iy - cameraPos.y, iz - cameraPos.z);
+        poseStack.mulPose(MC.getEntityRenderDispatcher().cameraOrientation());
+
+        // Масштабируем текст так, чтобы он читался и вблизи, и издалека
+        float scale = (float) Math.max(0.025, dist * 0.0032);
+        poseStack.scale(-scale, -scale, scale);
+
+        Matrix4f matrix = poseStack.last().pose();
+        Font font = MC.font;
+        float textWidth = font.width(text) / 2.0f;
+
+        // Полупрозрачный чёрный фон за текстом (Font.DisplayMode.SEE_THROUGH рисует сквозь стены)
+        font.drawInBatch(
+                text,
+                -textWidth,
+                0,
+                0xFFFFFFFF,
+                false,
+                matrix,
+                bufferSource,
+                Font.DisplayMode.SEE_THROUGH,
+                0x90000000,
+                15728880
+        );
+
+        poseStack.popPose();
     }
 
     private static int colorFor(Entity entity) {
@@ -180,19 +239,3 @@ public class EspRenderer {
         line(
                 buffer,
                 pose,
-                (float) (from.x - cameraPos.x), (float) (from.y - cameraPos.y), (float) (from.z - cameraPos.z),
-                (float) (to.x - cameraPos.x), (float) (to.y - cameraPos.y), (float) (to.z - cameraPos.z),
-                argb
-        );
-    }
-
-    private static void line(BufferBuilder buffer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
-        int a = (argb >> 24) & 0xFF;
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
-
-        buffer.vertex(pose, x1, y1, z1).color(r, g, b, a).endVertex();
-        buffer.vertex(pose, x2, y2, z2).color(r, g, b, a).endVertex();
-    }
-}
