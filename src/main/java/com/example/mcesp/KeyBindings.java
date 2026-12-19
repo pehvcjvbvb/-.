@@ -1,20 +1,24 @@
-package com.example.mcesp;
+package com.example.mcesppackage com.example.mcesp;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-public final class KeyBindings
-{
+@Mod.EventBusSubscriber(modid = "example_esp", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class KeyBindings {
     public static KeyMapping toggleEsp;
     public static KeyMapping toggleTracers;
     public static KeyMapping toggleXray;
 
     private KeyBindings() {}
 
-    public static void register()
-    {
+    @SubscribeEvent
+    public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         toggleEsp = new KeyMapping(
                 "key.example_esp.toggle_esp",
                 KeyConflictContext.IN_GAME,
@@ -37,8 +41,8 @@ public final class KeyBindings
                 "key.categories.example_esp"
         );
 
-        net.minecraftforge.client.ClientRegistry.registerKeyBinding(toggleEsp);
-        net.minecraftforge.client.ClientRegistry.registerKeyBinding(toggleTracers);
-        net.minecraftforge.client.ClientRegistry.registerKeyBinding(toggleXray);
+        event.register(toggleEsp);
+        event.register(toggleTracers);
+        event.register(toggleXray);
     }
 }
