@@ -241,3 +241,27 @@ public class EspRenderer {
 
         line(buffer, pose, x, y, z, x, y2, z, argb);
         line(buffer, pose, x2, y, z, x2, y2, z, argb);
+        line(buffer, pose, x2, y, z2, x2, y2, z2, argb);
+        line(buffer, pose, x, y, z2, x, y2, z2, argb);
+    }
+
+    private static void drawLine(BufferBuilder buffer, Matrix4f pose, Vec3 cameraPos, Vec3 from, Vec3 to, int argb) {
+        line(
+                buffer,
+                pose,
+                (float) (from.x - cameraPos.x), (float) (from.y - cameraPos.y), (float) (from.z - cameraPos.z),
+                (float) (to.x - cameraPos.x), (float) (to.y - cameraPos.y), (float) (to.z - cameraPos.z),
+                argb
+        );
+    }
+
+    private static void line(BufferBuilder buffer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
+        int a = (argb >> 24) & 0xFF;
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+
+        buffer.vertex(pose, x1, y1, z1).color(r, g, b, a).endVertex();
+        buffer.vertex(pose, x2, y2, z2).color(r, g, b, a).endVertex();
+    }
+}
