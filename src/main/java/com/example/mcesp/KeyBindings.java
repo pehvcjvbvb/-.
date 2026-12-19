@@ -1,4 +1,5 @@
-package com.example.mcesppackage
+package com.example.mcesp;
+
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
