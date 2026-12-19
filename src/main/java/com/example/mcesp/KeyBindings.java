@@ -1,6 +1,5 @@
 package com.example.mcesp;
 
-
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraftforge.api.distmarker.Dist;
@@ -15,6 +14,7 @@ public class KeyBindings {
     public static KeyMapping toggleEsp;
     public static KeyMapping toggleTracers;
     public static KeyMapping toggleXray;
+    public static KeyMapping openMenu;
 
     private KeyBindings() {}
 
@@ -41,9 +41,17 @@ public class KeyBindings {
                 GLFW.GLFW_KEY_X,
                 "key.categories.example_esp"
         );
+        openMenu = new KeyMapping(
+                "key.example_esp.open_menu",
+                KeyConflictContext.IN_GAME,
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                "key.categories.example_esp"
+        );
 
         event.register(toggleEsp);
         event.register(toggleTracers);
         event.register(toggleXray);
+        event.register(openMenu);
     }
 }
