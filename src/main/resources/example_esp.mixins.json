@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.example.mcesp.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "example_esp.refmap.json",
+  "mixins": [],
+  "client": [
+    "BlockRenderDispatcherMixin"
+  ],
+  "server": []
+}
