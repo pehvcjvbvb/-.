@@ -241,3 +241,13 @@ public class EspRenderer {
         );
     }
 
+    private static void line(BufferBuilder buffer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
+        int a = (argb >> 24) & 0xFF;
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+
+        buffer.vertex(pose, x1, y1, z1).color(r, g, b, a).endVertex();
+        buffer.vertex(pose, x2, y2, z2).color(r, g, b, a).endVertex();
+    }
+}
