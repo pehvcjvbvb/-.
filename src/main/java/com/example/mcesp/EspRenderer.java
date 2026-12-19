@@ -30,13 +30,19 @@ import java.util.List;
 public class EspRenderer {
     private static final Minecraft MC = Minecraft.getInstance();
 
+    private boolean espPressed = false;
+    private boolean tracersPressed = false;
+    private boolean xrayPressed = false;
+    private boolean menuPressed = false;
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (MC.player == null) return;
 
         if (KeyBindings.toggleEsp != null) {
-            while (KeyBindings.toggleEsp.consumeClick()) {
+            boolean down = KeyBindings.toggleEsp.isDown() || KeyBindings.toggleEsp.consumeClick();
+            if (down && !espPressed) {
                 EspConfig.espEnabled = !EspConfig.espEnabled;
                 EspConfig.save();
                 MC.player.displayClientMessage(
@@ -44,10 +50,12 @@ public class EspRenderer {
                         true
                 );
             }
+            espPressed = down;
         }
 
         if (KeyBindings.toggleTracers != null) {
-            while (KeyBindings.toggleTracers.consumeClick()) {
+            boolean down = KeyBindings.toggleTracers.isDown() || KeyBindings.toggleTracers.consumeClick();
+            if (down && !tracersPressed) {
                 EspConfig.tracersEnabled = !EspConfig.tracersEnabled;
                 EspConfig.save();
                 MC.player.displayClientMessage(
@@ -55,10 +63,12 @@ public class EspRenderer {
                         true
                 );
             }
+            tracersPressed = down;
         }
 
         if (KeyBindings.toggleXray != null) {
-            while (KeyBindings.toggleXray.consumeClick()) {
+            boolean down = KeyBindings.toggleXray.isDown() || KeyBindings.toggleXray.consumeClick();
+            if (down && !xrayPressed) {
                 EspConfig.xrayEnabled = !EspConfig.xrayEnabled;
                 EspConfig.save();
                 rebuildChunks();
@@ -67,12 +77,15 @@ public class EspRenderer {
                         true
                 );
             }
+            xrayPressed = down;
         }
 
         if (KeyBindings.openMenu != null) {
-            while (KeyBindings.openMenu.consumeClick()) {
+            boolean down = KeyBindings.openMenu.isDown() || KeyBindings.openMenu.consumeClick();
+            if (down && !menuPressed && MC.screen == null) {
                 MC.setScreen(new EspScreen());
             }
+            menuPressed = down;
         }
     }
 
@@ -228,27 +241,3 @@ public class EspRenderer {
 
         line(buffer, pose, x, y, z, x, y2, z, argb);
         line(buffer, pose, x2, y, z, x2, y2, z, argb);
-        line(buffer, pose, x2, y, z2, x2, y2, z2, argb);
-        line(buffer, pose, x, y, z2, x, y2, z2, argb);
-    }
-
-    private static void drawLine(BufferBuilder buffer, Matrix4f pose, Vec3 cameraPos, Vec3 from, Vec3 to, int argb) {
-        line(
-                buffer,
-                pose,
-                (float) (from.x - cameraPos.x), (float) (from.y - cameraPos.y), (float) (from.z - cameraPos.z),
-                (float) (to.x - cameraPos.x), (float) (to.y - cameraPos.y), (float) (to.z - cameraPos.z),
-                argb
-        );
-    }
-
-    private static void line(BufferBuilder buffer, Matrix4f pose, float x1, float y1, float z1, float x2, float y2, float z2, int argb) {
-        int a = (argb >> 24) & 0xFF;
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
-
-        buffer.vertex(pose, x1, y1, z1).color(r, g, b, a).endVertex();
-        buffer.vertex(pose, x2, y2, z2).color(r, g, b, a).endVertex();
-    }
-}
