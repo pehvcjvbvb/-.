@@ -68,7 +68,8 @@ public class EspRenderer
             return;
 
         PoseStack poseStack = new PoseStack();
-        poseStack.mulPoseMatrix(event.getPoseStack());
+        poseStack.mulPoseMatrix(event.getPoseStack().last().pose());
+        
         Vec3 cameraPos = event.getCamera().getPosition();
 
         // ---- ESP ----
