@@ -35,6 +35,10 @@ public class EspScreen extends Screen {
             EspConfig.save();
             EspRenderer.rebuildChunks();
         }));
+        modules.add(new ModuleItem("AimBot (Наводка)", () -> EspConfig.aimBotEnabled, () -> {
+            EspConfig.aimBotEnabled = !EspConfig.aimBotEnabled;
+            EspConfig.save();
+        }));
 
         int gridWidth = Math.min(this.width - 40, 420);
         int startX = (this.width - gridWidth) / 2;
@@ -89,7 +93,7 @@ public class EspScreen extends Screen {
 
             int arrowX = x + cellW - 14;
             graphics.fill(arrowX, y + 1, arrowX + 1, y + cellH - 1, 0x66000000);
-            graphics.drawString(this.font, "▼", arrowX + 4, y + 7, 0xFF00FF00, false);
+            graphics.drawString(this.font, "v", arrowX + 4, y + 7, 0xFF00FF00, false);
 
             graphics.drawString(this.font, item.name, x + 6, y + 7, 0xFFFFFFFF, true);
             index++;
