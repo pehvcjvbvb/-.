@@ -21,22 +21,19 @@ public class AimBot {
             "key.categories.mcesp"
     );
 
-    // Если true — аимбот работает сразу без нажатия клавиши (удобно на телефоне в FCL)
-    public static boolean alwaysOn = true;
-    public static boolean enabled = false;
-
-    public static double range = 32.0;   // дальность
-    public static float smooth = 0.35F;  // плавность (0.15 медленно, 1.0 мгновенно)
+    public static double range = 32.0; // дальность
+    public static float smooth = 0.35F; // плавность (0.15 медленно, 1.0 мгновенно)
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
 
         while (AIM_KEY.consumeClick()) {
-            enabled = !enabled;
+            EspConfig.aimBotEnabled = !EspConfig.aimBotEnabled;
+            EspConfig.save();
         }
 
-        if (!alwaysOn && !enabled) return;
+        if (!EspConfig.aimBotEnabled) return;
 
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
