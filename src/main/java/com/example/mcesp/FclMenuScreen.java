@@ -23,32 +23,37 @@ public class FclMenuScreen extends Screen {
         this.gapX = 8;
         int totalWidth = cols * colWidth + (cols - 1) * gapX;
         this.startX = (this.width - totalWidth) / 2;
-        this.startY = 44;
+        this.startY = 38;
 
         int btnH = 20;
         int stepY = 23;
 
         // --- КОЛОНКА 1: БОЕВАЯ ---
         int c1X = startX;
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("KillAura", ModConfig.killAuraEnabled), btn -> {
+            ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
+            btn.setMessage(getToggleText("KillAura", ModConfig.killAuraEnabled));
+        }).dimensions(c1X, startY + 22, colWidth, btnH).build());
+
         this.addDrawableChild(ButtonWidget.builder(getToggleText("AimBot", ModConfig.aimBotEnabled), btn -> {
             ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
             btn.setMessage(getToggleText("AimBot", ModConfig.aimBotEnabled));
-        }).dimensions(c1X, startY + 22, colWidth, btnH).build());
+        }).dimensions(c1X, startY + 22 + stepY, colWidth, btnH).build());
 
         this.addDrawableChild(ButtonWidget.builder(getToggleText("TriggerBot", ModConfig.triggerBotEnabled), btn -> {
             ModConfig.triggerBotEnabled = !ModConfig.triggerBotEnabled;
             btn.setMessage(getToggleText("TriggerBot", ModConfig.triggerBotEnabled));
-        }).dimensions(c1X, startY + 22 + stepY, colWidth, btnH).build());
+        }).dimensions(c1X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
         this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoSprint", ModConfig.autoSprintEnabled), btn -> {
             ModConfig.autoSprintEnabled = !ModConfig.autoSprintEnabled;
             btn.setMessage(getToggleText("AutoSprint", ModConfig.autoSprintEnabled));
-        }).dimensions(c1X, startY + 22 + stepY * 2, colWidth, btnH).build());
+        }).dimensions(c1X, startY + 22 + stepY * 3, colWidth, btnH).build());
 
         this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoTotem", ModConfig.autoTotemEnabled), btn -> {
             ModConfig.autoTotemEnabled = !ModConfig.autoTotemEnabled;
             btn.setMessage(getToggleText("AutoTotem", ModConfig.autoTotemEnabled));
-        }).dimensions(c1X, startY + 22 + stepY * 3, colWidth, btnH).build());
+        }).dimensions(c1X, startY + 22 + stepY * 4, colWidth, btnH).build());
 
         // --- КОЛОНКА 2: ВИЗУАЛ ---
         int c2X = startX + colWidth + gapX;
@@ -90,16 +95,16 @@ public class FclMenuScreen extends Screen {
 
         // Кнопка закрытия
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), btn -> this.close())
-            .dimensions(this.width / 2 - 60, startY + 22 + stepY * 4 + 12, 120, 20).build());
+            .dimensions(this.width / 2 - 60, startY + 22 + stepY * 5 + 10, 120, 20).build());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, 0xA607090F);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 18, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 15, 0xFFFFFF);
 
         String[] headers = {"Бой", "Визуал", "Настройки"};
-        int panelHeight = 22 + 23 * 4 + 4;
+        int panelHeight = 22 + 23 * 5 + 4;
 
         for (int i = 0; i < 3; i++) {
             int x = startX + i * (colWidth + gapX);
