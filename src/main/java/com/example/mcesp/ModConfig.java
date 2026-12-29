@@ -2,6 +2,7 @@ package com.example.mcesp;
 
 public class ModConfig {
     // Бой
+    public static boolean killAuraEnabled = false;
     public static boolean aimBotEnabled = false;
     public static boolean triggerBotEnabled = false;
     public static boolean autoSprintEnabled = false;
