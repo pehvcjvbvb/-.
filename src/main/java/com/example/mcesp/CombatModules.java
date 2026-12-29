@@ -1,11 +1,15 @@
 package com.example.mcesp;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.MathHelper;
@@ -16,12 +20,17 @@ public class CombatModules {
     public static void onTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
 
-        // AutoSprint (Авто-бег при движении вперёд)
+        // AutoTotem
+        if (ModConfig.autoTotemEnabled) {
+            handleAutoTotem(client);
+        }
+
+        // AutoSprint
         if (ModConfig.autoSprintEnabled && client.player.forwardSpeed > 0 && !client.player.isSneaking() && !client.player.horizontalCollision) {
             client.player.setSprinting(true);
         }
 
-        // FullBright (Ночное зрение)
+        // FullBright
         if (ModConfig.fullBrightEnabled) {
             client.player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 400, 0, false, false));
         } else if (client.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
@@ -45,6 +54,35 @@ public class CombatModules {
             if (isValidTarget(client.player, target) && client.player.getAttackCooldownProgress(0.5f) >= 1.0f) {
                 client.interactionManager.attackEntity(client.player, target);
                 client.player.swingHand(Hand.MAIN_HAND);
+            }
+        }
+    }
+
+    private static void handleAutoTotem(MinecraftClient client) {
+        if (client.currentScreen != null && !(client.currentScreen instanceof InventoryScreen)) {
+            return;
+        }
+
+        if (client.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING) {
+            return;
+        }
+
+        int totemSlot = -1;
+        for (int i = 9; i < 45; i++) {
+            ItemStack stack = client.player.playerScreenHandler.getSlot(i).getStack();
+            if (stack.getItem() == Items.TOTEM_OF_UNDYING) {
+                totemSlot = i;
+                break;
+            }
+        }
+
+        if (totemSlot != -1) {
+            int syncId = client.player.playerScreenHandler.syncId;
+            client.interactionManager.clickSlot(syncId, totemSlot, 0, SlotActionType.PICKUP, client.player);
+            client.interactionManager.clickSlot(syncId, 45, 0, SlotActionType.PICKUP, client.player);
+
+            if (!client.player.playerScreenHandler.getCursorStack().isEmpty()) {
+                client.interactionManager.clickSlot(syncId, totemSlot, 0, SlotActionType.PICKUP, client.player);
             }
         }
     }
