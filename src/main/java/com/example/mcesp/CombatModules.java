@@ -1,0 +1,71 @@
+package com.example.mcesp;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+public class CombatModules {
+
+    public static void onTick(MinecraftClient client) {
+        if (client.player == null || client.world == null || client.interactionManager == null) return;
+
+        if (ModConfig.aimBotEnabled) {
+            Entity target = findTarget(client);
+            if (target != null) {
+                aimAt(client.player, target);
+            }
+        }
+
+        if (ModConfig.triggerBotEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
+            Entity target = hit.getEntity();
+            if (isValidTarget(client.player, target) && client.player.getAttackCooldownProgress(0.5f) >= 1.0f) {
+                client.interactionManager.attackEntity(client.player, target);
+                client.player.swingHand(Hand.MAIN_HAND);
+            }
+        }
+    }
+
+    private static Entity findTarget(MinecraftClient client) {
+        Entity closest = null;
+        double closestDist = ModConfig.aimRange;
+
+        for (Entity entity : client.world.getEntities()) {
+            if (!isValidTarget(client.player, entity)) continue;
+
+            double dist = client.player.distanceTo(entity);
+            if (dist < closestDist) {
+                closestDist = dist;
+                closest = entity;
+            }
+        }
+        return closest;
+    }
+
+    private static boolean isValidTarget(PlayerEntity player, Entity entity) {
+        if (entity == player || !(entity instanceof LivingEntity living) || !living.isAlive()) {
+            return false;
+        }
+        return !ModConfig.playersOnly || (entity instanceof PlayerEntity);
+    }
+
+    private static void aimAt(PlayerEntity player, Entity target) {
+        Vec3d targetPos = target.getEyePos();
+        Vec3d playerPos = player.getEyePos();
+
+        double diffX = targetPos.x - playerPos.x;
+        double diffY = targetPos.y - playerPos.y;
+        double diffZ = targetPos.z - playerPos.z;
+        double diffXZ = Math.sqrt(diffX * diffX + diffZ * diffZ);
+
+        float yaw = (float) Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0F;
+        float pitch = (float) -Math.toDegrees(Math.atan2(diffY, diffXZ));
+
+        player.setYaw(MathHelper.wrapDegrees(yaw));
+        player.setPitch(MathHelper.clamp(pitch, -90.0F, 90.0F));
+    }
+}
