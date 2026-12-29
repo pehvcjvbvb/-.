@@ -49,6 +49,10 @@ public class MCESPClient implements ClientModInitializer {
             int y = 6;
             drawContext.drawTextWithShadow(client.textRenderer, "§6MCESP 1.21.11", 6, y, 0xFFFFFF);
             y += 11;
+            if (ModConfig.espEnabled) {
+                drawContext.drawTextWithShadow(client.textRenderer, "§a• ESP", 6, y, 0xFFFFFF);
+                y += 10;
+            }
             if (ModConfig.aimBotEnabled) {
                 drawContext.drawTextWithShadow(client.textRenderer, "§a• AimBot", 6, y, 0xFFFFFF);
                 y += 10;
