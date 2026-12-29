@@ -65,32 +65,33 @@ public class MCESPClient implements ClientModInitializer {
         });
     }
 
-    private static void renderDarkHud(DrawContext context, MinecraftClient client) {
+        private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
-        if (ModConfig.aimBotEnabled) active.add("AimBot");
         if (ModConfig.killAuraEnabled) active.add("KillAura");
-    
+        if (ModConfig.aimBotEnabled) active.add("AimBot");
         if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
         if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
-        if (ModConfig.fullBrightEnabled) active.add("FullBright");
         if (ModConfig.autoTotemEnabled) active.add("AutoTotem");
-        
-        int boxWidth = 96;
+        if (ModConfig.fullBrightEnabled) active.add("FullBright");
+
+        int fps = client.getCurrentFps();
+        int boxWidth = 124;
         int boxHeight = 18 + active.size() * 11;
 
-        // Тёмная подложка HUD в левом верхнем углу с тонкой фиолетовой рамкой слева
+        // Темная подложка HUD внизу вверху с тонкой фиолетовой рамкой слева
         context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0xCC0B0E17);
         context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
 
-        context.drawTextWithShadow(client.textRenderer, Text.literal("§d§lGemini§b§lCheat"), 12, 10, 0xFFFFFFFF);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §f" + fps + " FPS"), 12, 10, 0xFFFFFF);
 
         int y = 23;
         for (String name : active) {
-            context.drawTextWithShadow(client.textRenderer, Text.literal("§7› §f" + name), 12, y, 0xFFFFFFFF);
+            context.drawTextWithShadow(client.textRenderer, Text.literal("§7› §f" + name), 12, y, 0xFFFFFF);
             y += 11;
         }
     }
+
 
     private static void render2DEsp(DrawContext context, MinecraftClient client) {
         int width = client.getWindow().getScaledWidth();
