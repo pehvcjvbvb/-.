@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "mcesp",
   "version": "${version}",
-  "name": "MCESP FCL",
-  "description": "AimBot, TriggerBot и меню для FCL на 1.21.11",
+  "name": "GeminiCheat",
+  "description": "GeminiCheat Dark Edition для FCL 1.21.11",
   "authors": ["pehvcjvbvb"],
   "environment": "client",
   "entrypoints": {
@@ -11,6 +11,9 @@
       "com.example.mcesp.MCESPClient"
     ]
   },
+  "mixins": [
+    "mcesp.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "1.21.11",
