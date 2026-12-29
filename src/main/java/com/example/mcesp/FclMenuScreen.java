@@ -13,7 +13,7 @@ public class FclMenuScreen extends Screen {
     private int gapX;
 
     public FclMenuScreen() {
-        super(Text.literal("MCESP ClickGUI"));
+        super(Text.literal("GeminiCheat"));
     }
 
     @Override
@@ -23,7 +23,7 @@ public class FclMenuScreen extends Screen {
         this.gapX = 8;
         int totalWidth = cols * colWidth + (cols - 1) * gapX;
         this.startX = (this.width - totalWidth) / 2;
-        this.startY = 38;
+        this.startY = 44;
 
         int btnH = 20;
         int stepY = 23;
@@ -83,33 +83,37 @@ public class FclMenuScreen extends Screen {
             btn.setMessage(getEspRangeText());
         }).dimensions(c3X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
-        // Кнопка закрытия снизу по центру
+        // Кнопка закрытия снизу
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), btn -> this.close())
                 .dimensions(this.width / 2 - 60, startY + 22 + stepY * 3 + 12, 120, 20).build());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Полупрозрачный тёмный фон экрана
-        context.fill(0, 0, this.width, this.height, 0x880B0E17);
+        // Глубокий тёмный фон экрана
+        context.fill(0, 0, this.width, this.height, 0xA607090F);
+
+        // Заголовок GeminiCheat сверху по центру
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 18, 0xFFFFFFFF);
 
         String[] titles = {"Combat", "Visual", "Settings"};
         int panelHeight = 22 + 23 * 3 + 4;
 
         for (int i = 0; i < 3; i++) {
             int x = startX + i * (colWidth + gapX);
-            // Тёмно-синяя карточка колонки (как на скриншоте)
-            context.fill(x - 2, startY, x + colWidth + 2, startY + panelHeight, 0xE6161B28);
-            // Синяя шапка категории
-            context.fill(x - 2, startY, x + colWidth + 2, startY + 19, 0xFF1F283B);
-            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§b§l" + titles[i]), x + colWidth / 2, startY + 6, 0xFFFFFFFF);
+            // Угольно-тёмная карточка колонки
+            context.fill(x - 2, startY, x + colWidth + 2, startY + panelHeight, 0xF00D1018);
+            // Тёмная шапка с тонкой неоновой полоской снизу
+            context.fill(x - 2, startY, x + colWidth + 2, startY + 19, 0xFF141926);
+            context.fill(x - 2, startY + 18, x + colWidth + 2, startY + 19, 0xFF6E56CF);
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§f§l" + titles[i]), x + colWidth / 2, startY + 5, 0xFFFFFFFF);
         }
 
         super.render(context, mouseX, mouseY, delta);
     }
 
     private Text getToggleText(String name, boolean state) {
-        return Text.literal((state ? "§a" : "§7") + name);
+        return Text.literal((state ? "§d• §f" : "§8• §7") + name);
     }
 
     private Text getPlayersText() {
