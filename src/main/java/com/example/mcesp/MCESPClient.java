@@ -16,6 +16,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class MCESPClient implements ClientModInitializer {
     public static KeyBinding MENU_KEY;
     public static KeyBinding AIM_KEY;
@@ -57,31 +60,33 @@ public class MCESPClient implements ClientModInitializer {
             }
 
             if (ModConfig.hudEnabled) {
-                int y = 8;
-                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§6§lMCESP 1.21.11"), 8, y, 0xFFFFFFFF);
-                y += 12;
-
-                if (ModConfig.espEnabled) {
-                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• ESP"), 8, y, 0xFFFFFFFF);
-                    y += 11;
-                }
-                if (ModConfig.aimBotEnabled) {
-                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• AimBot"), 8, y, 0xFFFFFFFF);
-                    y += 11;
-                }
-                if (ModConfig.triggerBotEnabled) {
-                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• TriggerBot"), 8, y, 0xFFFFFFFF);
-                    y += 11;
-                }
-                if (ModConfig.autoSprintEnabled) {
-                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• AutoSprint"), 8, y, 0xFFFFFFFF);
-                    y += 11;
-                }
-                if (ModConfig.fullBrightEnabled) {
-                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• FullBright"), 8, y, 0xFFFFFFFF);
-                }
+                renderDarkHud(drawContext, client);
             }
         });
+    }
+
+    private static void renderDarkHud(DrawContext context, MinecraftClient client) {
+        List<String> active = new ArrayList<>();
+        if (ModConfig.espEnabled) active.add("ESP");
+        if (ModConfig.aimBotEnabled) active.add("AimBot");
+        if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
+        if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
+        if (ModConfig.fullBrightEnabled) active.add("FullBright");
+
+        int boxWidth = 96;
+        int boxHeight = 18 + active.size() * 11;
+
+        // Тёмная подложка HUD в левом верхнем углу с тонкой фиолетовой рамкой слева
+        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0xCC0B0E17);
+        context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
+
+        context.drawTextWithShadow(client.textRenderer, Text.literal("§d§lGemini§b§lCheat"), 12, 10, 0xFFFFFFFF);
+
+        int y = 23;
+        for (String name : active) {
+            context.drawTextWithShadow(client.textRenderer, Text.literal("§7› §f" + name), 12, y, 0xFFFFFFFF);
+            y += 11;
+        }
     }
 
     private static void render2DEsp(DrawContext context, MinecraftClient client) {
