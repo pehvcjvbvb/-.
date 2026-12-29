@@ -3,6 +3,8 @@ package com.example.mcesp;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
@@ -14,6 +16,22 @@ public class CombatModules {
     public static void onTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
 
+        // AutoSprint (Авто-бег при движении вперёд)
+        if (ModConfig.autoSprintEnabled && client.player.forwardSpeed > 0 && !client.player.isSneaking() && !client.player.horizontalCollision) {
+            client.player.setSprinting(true);
+        }
+
+        // FullBright (Ночное зрение)
+        if (ModConfig.fullBrightEnabled) {
+            client.player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 400, 0, false, false));
+        } else if (client.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
+            StatusEffectInstance effect = client.player.getStatusEffect(StatusEffects.NIGHT_VISION);
+            if (effect != null && effect.getDuration() <= 400 && !effect.shouldShowParticles()) {
+                client.player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+            }
+        }
+
+        // AimBot
         if (ModConfig.aimBotEnabled) {
             Entity target = findTarget(client);
             if (target != null) {
@@ -21,6 +39,7 @@ public class CombatModules {
             }
         }
 
+        // TriggerBot
         if (ModConfig.triggerBotEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
             Entity target = hit.getEntity();
             if (isValidTarget(client.player, target) && client.player.getAttackCooldownProgress(0.5f) >= 1.0f) {
