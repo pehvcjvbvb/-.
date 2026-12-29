@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public class MCESPClient implements ClientModInitializer {
@@ -42,7 +43,6 @@ public class MCESPClient implements ClientModInitializer {
             CombatModules.onTick(client);
         });
 
-        // Отрисовка 3D-рамок ESP сквозь стены
         WorldRenderEvents.AFTER_ENTITIES.register(EspRenderer::render);
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
@@ -50,19 +50,21 @@ public class MCESPClient implements ClientModInitializer {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.options.hudHidden) return;
 
-            int y = 6;
-            drawContext.drawTextWithShadow(client.textRenderer, "§6MCESP 1.21.11", 6, y, 0xFFFFFF);
-            y += 11;
+            int y = 8;
+            // Важно: 0xFFFFFFFF (с FF в начале для 100% непрозрачности) и Text.literal
+            drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§6§lMCESP 1.21.11"), 8, y, 0xFFFFFFFF);
+            y += 12;
+
             if (ModConfig.espEnabled) {
-                drawContext.drawTextWithShadow(client.textRenderer, "§a• ESP", 6, y, 0xFFFFFF);
-                y += 10;
+                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• ESP"), 8, y, 0xFFFFFFFF);
+                y += 11;
             }
             if (ModConfig.aimBotEnabled) {
-                drawContext.drawTextWithShadow(client.textRenderer, "§a• AimBot", 6, y, 0xFFFFFF);
-                y += 10;
+                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• AimBot"), 8, y, 0xFFFFFFFF);
+                y += 11;
             }
             if (ModConfig.triggerBotEnabled) {
-                drawContext.drawTextWithShadow(client.textRenderer, "§a• TriggerBot", 6, y, 0xFFFFFF);
+                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• TriggerBot"), 8, y, 0xFFFFFFFF);
             }
         });
     }
