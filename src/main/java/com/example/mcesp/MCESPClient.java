@@ -72,7 +72,8 @@ public class MCESPClient implements ClientModInitializer {
         if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
         if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
         if (ModConfig.fullBrightEnabled) active.add("FullBright");
-
+        if (ModConfig.autoTotemEnabled) active.add("AutoTotem");
+        
         int boxWidth = 96;
         int boxHeight = 18 + active.size() * 11;
 
