@@ -40,8 +40,20 @@ public class CombatModules {
             }
         }
 
-        // AimBot
-        if (ModConfig.aimBotEnabled) {
+        // KillAura (Авто-наводка + удар при полном откате оружия)
+        if (ModConfig.killAuraEnabled) {
+            Entity target = findTarget(client);
+            if (target != null) {
+                aimAt(client.player, target);
+                if (client.player.getAttackCooldownProgress(0.5f) >= 1.0f) {
+                    client.interactionManager.attackEntity(client.player, target);
+                    client.player.swingHand(Hand.MAIN_HAND);
+                }
+            }
+        }
+
+        // AimBot (работает, только если выключена KillAura, чтобы не мешать друг другу)
+        if (ModConfig.aimBotEnabled && !ModConfig.killAuraEnabled) {
             Entity target = findTarget(client);
             if (target != null) {
                 aimAt(client.player, target);
@@ -49,7 +61,7 @@ public class CombatModules {
         }
 
         // TriggerBot
-        if (ModConfig.triggerBotEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
+        if (ModConfig.triggerBotEnabled && !ModConfig.killAuraEnabled && client.crosshairTarget instanceof EntityHitResult hit) {
             Entity target = hit.getEntity();
             if (isValidTarget(client.player, target) && client.player.getAttackCooldownProgress(0.5f) >= 1.0f) {
                 client.interactionManager.attackEntity(client.player, target);
