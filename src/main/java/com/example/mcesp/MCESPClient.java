@@ -52,12 +52,10 @@ public class MCESPClient implements ClientModInitializer {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-            // 1. Отрисовка 2D-ESP (рамки и дистанция сквозь стены)
             if (ModConfig.espEnabled) {
                 render2DEsp(drawContext, client);
             }
 
-            // 2. Отрисовка HUD в левом верхнем углу
             if (ModConfig.hudEnabled) {
                 int y = 8;
                 drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§6§lMCESP 1.21.11"), 8, y, 0xFFFFFFFF);
@@ -73,6 +71,14 @@ public class MCESPClient implements ClientModInitializer {
                 }
                 if (ModConfig.triggerBotEnabled) {
                     drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• TriggerBot"), 8, y, 0xFFFFFFFF);
+                    y += 11;
+                }
+                if (ModConfig.autoSprintEnabled) {
+                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• AutoSprint"), 8, y, 0xFFFFFFFF);
+                    y += 11;
+                }
+                if (ModConfig.fullBrightEnabled) {
+                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• FullBright"), 8, y, 0xFFFFFFFF);
                 }
             }
         });
@@ -94,12 +100,8 @@ public class MCESPClient implements ClientModInitializer {
                 -Math.sin(yawRad) * Math.cos(pitchRad),
                 -Math.sin(pitchRad),
                 Math.cos(yawRad) * Math.cos(pitchRad)
-        );
-        Vec3d right = new Vec3d(
-                Math.cos(yawRad),
-                0,
-                Math.sin(yawRad)
-        );
+        ).normalize();
+        Vec3d right = forward.crossProduct(new Vec3d(0, 1, 0)).normalize();
         Vec3d up = right.crossProduct(forward).normalize();
 
         double tanHalfFov = Math.tan(Math.toRadians(fov / 2.0));
@@ -112,6 +114,9 @@ public class MCESPClient implements ClientModInitializer {
             if (ModConfig.playersOnly && !(entity instanceof PlayerEntity)) {
                 continue;
             }
+
+            double dist = client.player.distanceTo(entity);
+            if (dist > ModConfig.espRange) continue;
 
             Vec3d targetPos = new Vec3d(entity.getX(), entity.getY() + entity.getHeight() / 2.0, entity.getZ());
             Vec3d rel = targetPos.subtract(camPos);
@@ -147,8 +152,7 @@ public class MCESPClient implements ClientModInitializer {
             context.fill(left, top, left + 1, bottom, color);
             context.fill(rightX - 1, top, rightX, bottom, color);
 
-            int dist = (int) client.player.distanceTo(entity);
-            String label = entity.getName().getString() + " [" + dist + "m]";
+            String label = entity.getName().getString() + " [" + (int) dist + "m]";
             context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
         }
     }
