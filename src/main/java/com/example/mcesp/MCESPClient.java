@@ -82,15 +82,14 @@ public class MCESPClient implements ClientModInitializer {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
 
-        Vec3d camPos = client.gameRenderer.getCamera().getPos();
-        float yaw = client.gameRenderer.getCamera().getYaw();
-        float pitch = client.gameRenderer.getCamera().getPitch();
+        Vec3d camPos = client.player.getEyePos();
+        float yaw = client.player.getYaw();
+        float pitch = client.player.getPitch();
         double fov = client.options.getFov().getValue();
 
         double yawRad = Math.toRadians(yaw);
         double pitchRad = Math.toRadians(pitch);
 
-        // Векторы камеры
         Vec3d forward = new Vec3d(
                 -Math.sin(yawRad) * Math.cos(pitchRad),
                 -Math.sin(pitchRad),
@@ -114,11 +113,11 @@ public class MCESPClient implements ClientModInitializer {
                 continue;
             }
 
-            Vec3d targetPos = entity.getPos().add(0, entity.getHeight() / 2.0, 0);
+            Vec3d targetPos = new Vec3d(entity.getX(), entity.getY() + entity.getHeight() / 2.0, entity.getZ());
             Vec3d rel = targetPos.subtract(camPos);
 
             double z = rel.dotProduct(forward);
-            if (z <= 0.1) continue; // Цель позади камеры
+            if (z <= 0.1) continue;
 
             double x = rel.dotProduct(right);
             double y = rel.dotProduct(up);
@@ -133,7 +132,6 @@ public class MCESPClient implements ClientModInitializer {
                 continue;
             }
 
-            // Размер рамки в зависимости от расстояния
             int boxH = MathHelper.clamp((int) ((entity.getHeight() / z) * (height / (2.0 * tanHalfFov))), 12, height);
             int boxW = Math.max(8, boxH / 2);
 
@@ -142,16 +140,13 @@ public class MCESPClient implements ClientModInitializer {
             int rightX = screenX + boxW / 2;
             int bottom = screenY + boxH / 2;
 
-            // Красный цвет для игроков, жёлтый для мобов
             int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : 0xFFFFDD22;
 
-            // Рисуем 4 стороны рамки
             context.fill(left, top, rightX, top + 1, color);
             context.fill(left, bottom - 1, rightX, bottom, color);
             context.fill(left, top, left + 1, bottom, color);
             context.fill(rightX - 1, top, rightX, bottom, color);
 
-            // Подпись: Имя + дистанция в метрах
             int dist = (int) client.player.distanceTo(entity);
             String label = entity.getName().getString() + " [" + dist + "m]";
             context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
