@@ -69,6 +69,8 @@ public class MCESPClient implements ClientModInitializer {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
         if (ModConfig.aimBotEnabled) active.add("AimBot");
+        if (ModConfig.killAuraEnabled) active.add("KillAura");
+    
         if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
         if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
         if (ModConfig.fullBrightEnabled) active.add("FullBright");
