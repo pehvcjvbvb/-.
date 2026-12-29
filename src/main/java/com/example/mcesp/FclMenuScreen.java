@@ -28,7 +28,7 @@ public class FclMenuScreen extends Screen {
         int btnH = 20;
         int stepY = 23;
 
-        // --- КОЛОНКА 1: COMBAT ---
+        // --- КОЛОНКА 1: БОЕВАЯ ---
         int c1X = startX;
         this.addDrawableChild(ButtonWidget.builder(getToggleText("AimBot", ModConfig.aimBotEnabled), btn -> {
             ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
@@ -45,7 +45,12 @@ public class FclMenuScreen extends Screen {
             btn.setMessage(getToggleText("AutoSprint", ModConfig.autoSprintEnabled));
         }).dimensions(c1X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
-        // --- КОЛОНКА 2: VISUAL ---
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoTotem", ModConfig.autoTotemEnabled), btn -> {
+            ModConfig.autoTotemEnabled = !ModConfig.autoTotemEnabled;
+            btn.setMessage(getToggleText("AutoTotem", ModConfig.autoTotemEnabled));
+        }).dimensions(c1X, startY + 22 + stepY * 3, colWidth, btnH).build());
+
+        // --- КОЛОНКА 2: ВИЗУАЛ ---
         int c2X = startX + colWidth + gapX;
         this.addDrawableChild(ButtonWidget.builder(getToggleText("ESP", ModConfig.espEnabled), btn -> {
             ModConfig.espEnabled = !ModConfig.espEnabled;
@@ -62,7 +67,7 @@ public class FclMenuScreen extends Screen {
             btn.setMessage(getToggleText("HUD", ModConfig.hudEnabled));
         }).dimensions(c2X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
-        // --- КОЛОНКА 3: SETTINGS ---
+        // --- КОЛОНКА 3: НАСТРОЙКИ ---
         int c3X = startX + (colWidth + gapX) * 2;
         this.addDrawableChild(ButtonWidget.builder(getPlayersText(), btn -> {
             ModConfig.playersOnly = !ModConfig.playersOnly;
@@ -83,48 +88,43 @@ public class FclMenuScreen extends Screen {
             btn.setMessage(getEspRangeText());
         }).dimensions(c3X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
-        // Кнопка закрытия снизу
+        // Кнопка закрытия
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), btn -> this.close())
-                .dimensions(this.width / 2 - 60, startY + 22 + stepY * 3 + 12, 120, 20).build());
+            .dimensions(this.width / 2 - 60, startY + 22 + stepY * 4 + 12, 120, 20).build());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Глубокий тёмный фон экрана
         context.fill(0, 0, this.width, this.height, 0xA607090F);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 18, 0xFFFFFF);
 
-        // Заголовок GeminiCheat сверху по центру
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 18, 0xFFFFFFFF);
-
-        String[] titles = {"Combat", "Visual", "Settings"};
-        int panelHeight = 22 + 23 * 3 + 4;
+        String[] headers = {"Бой", "Визуал", "Настройки"};
+        int panelHeight = 22 + 23 * 4 + 4;
 
         for (int i = 0; i < 3; i++) {
             int x = startX + i * (colWidth + gapX);
-            // Угольно-тёмная карточка колонки
             context.fill(x - 2, startY, x + colWidth + 2, startY + panelHeight, 0xF00D1018);
-            // Тёмная шапка с тонкой неоновой полоской снизу
             context.fill(x - 2, startY, x + colWidth + 2, startY + 19, 0xFF141926);
             context.fill(x - 2, startY + 18, x + colWidth + 2, startY + 19, 0xFF6E56CF);
-            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§f§l" + titles[i]), x + colWidth / 2, startY + 5, 0xFFFFFFFF);
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§f§l" + headers[i]), x + colWidth / 2, startY + 5, 0xFFFFFF);
         }
 
         super.render(context, mouseX, mouseY, delta);
     }
 
     private Text getToggleText(String name, boolean state) {
-        return Text.literal((state ? "§d• §f" : "§8• §7") + name);
+        return Text.literal((state ? "§d● §f" : "§8○ §7") + name);
     }
 
     private Text getPlayersText() {
-        return Text.literal(ModConfig.playersOnly ? "§bPlayers Only" : "§eAll Entities");
+        return Text.literal(ModConfig.playersOnly ? "§bТолько игроки" : "§5Все сущности");
     }
 
     private Text getAimRangeText() {
-        return Text.literal("Aim: §f" + ModConfig.aimRange + "m");
+        return Text.literal("Цель: §f" + ModConfig.aimRange + "м");
     }
 
     private Text getEspRangeText() {
-        return Text.literal("ESP: §f" + (int) ModConfig.espRange + "m");
+        return Text.literal("ESP: §f" + (int) ModConfig.espRange + "м");
     }
 }
