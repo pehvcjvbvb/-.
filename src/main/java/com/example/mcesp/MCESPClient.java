@@ -4,11 +4,16 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 public class MCESPClient implements ClientModInitializer {
@@ -43,29 +48,113 @@ public class MCESPClient implements ClientModInitializer {
             CombatModules.onTick(client);
         });
 
-        WorldRenderEvents.AFTER_ENTITIES.register(EspRenderer::render);
-
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
-            if (!ModConfig.hudEnabled) return;
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.options.hudHidden) return;
+            if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-            int y = 8;
-            // Важно: 0xFFFFFFFF (с FF в начале для 100% непрозрачности) и Text.literal
-            drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§6§lMCESP 1.21.11"), 8, y, 0xFFFFFFFF);
-            y += 12;
-
+            // 1. Отрисовка 2D-ESP (рамки и дистанция сквозь стены)
             if (ModConfig.espEnabled) {
-                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• ESP"), 8, y, 0xFFFFFFFF);
-                y += 11;
+                render2DEsp(drawContext, client);
             }
-            if (ModConfig.aimBotEnabled) {
-                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• AimBot"), 8, y, 0xFFFFFFFF);
-                y += 11;
-            }
-            if (ModConfig.triggerBotEnabled) {
-                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• TriggerBot"), 8, y, 0xFFFFFFFF);
+
+            // 2. Отрисовка HUD в левом верхнем углу
+            if (ModConfig.hudEnabled) {
+                int y = 8;
+                drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§6§lMCESP 1.21.11"), 8, y, 0xFFFFFFFF);
+                y += 12;
+
+                if (ModConfig.espEnabled) {
+                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• ESP"), 8, y, 0xFFFFFFFF);
+                    y += 11;
+                }
+                if (ModConfig.aimBotEnabled) {
+                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• AimBot"), 8, y, 0xFFFFFFFF);
+                    y += 11;
+                }
+                if (ModConfig.triggerBotEnabled) {
+                    drawContext.drawTextWithShadow(client.textRenderer, Text.literal("§a• TriggerBot"), 8, y, 0xFFFFFFFF);
+                }
             }
         });
+    }
+
+    private static void render2DEsp(DrawContext context, MinecraftClient client) {
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+
+        Vec3d camPos = client.gameRenderer.getCamera().getPos();
+        float yaw = client.gameRenderer.getCamera().getYaw();
+        float pitch = client.gameRenderer.getCamera().getPitch();
+        double fov = client.options.getFov().getValue();
+
+        double yawRad = Math.toRadians(yaw);
+        double pitchRad = Math.toRadians(pitch);
+
+        // Векторы камеры
+        Vec3d forward = new Vec3d(
+                -Math.sin(yawRad) * Math.cos(pitchRad),
+                -Math.sin(pitchRad),
+                Math.cos(yawRad) * Math.cos(pitchRad)
+        );
+        Vec3d right = new Vec3d(
+                Math.cos(yawRad),
+                0,
+                Math.sin(yawRad)
+        );
+        Vec3d up = right.crossProduct(forward).normalize();
+
+        double tanHalfFov = Math.tan(Math.toRadians(fov / 2.0));
+        double aspect = (double) width / (double) height;
+
+        for (Entity entity : client.world.getEntities()) {
+            if (entity == client.player || !(entity instanceof LivingEntity living) || !living.isAlive()) {
+                continue;
+            }
+            if (ModConfig.playersOnly && !(entity instanceof PlayerEntity)) {
+                continue;
+            }
+
+            Vec3d targetPos = entity.getPos().add(0, entity.getHeight() / 2.0, 0);
+            Vec3d rel = targetPos.subtract(camPos);
+
+            double z = rel.dotProduct(forward);
+            if (z <= 0.1) continue; // Цель позади камеры
+
+            double x = rel.dotProduct(right);
+            double y = rel.dotProduct(up);
+
+            double ndcX = x / (z * tanHalfFov * aspect);
+            double ndcY = y / (z * tanHalfFov);
+
+            int screenX = (int) ((ndcX + 1.0) * 0.5 * width);
+            int screenY = (int) ((1.0 - ndcY) * 0.5 * height);
+
+            if (screenX < -50 || screenX > width + 50 || screenY < -50 || screenY > height + 50) {
+                continue;
+            }
+
+            // Размер рамки в зависимости от расстояния
+            int boxH = MathHelper.clamp((int) ((entity.getHeight() / z) * (height / (2.0 * tanHalfFov))), 12, height);
+            int boxW = Math.max(8, boxH / 2);
+
+            int left = screenX - boxW / 2;
+            int top = screenY - boxH / 2;
+            int rightX = screenX + boxW / 2;
+            int bottom = screenY + boxH / 2;
+
+            // Красный цвет для игроков, жёлтый для мобов
+            int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : 0xFFFFDD22;
+
+            // Рисуем 4 стороны рамки
+            context.fill(left, top, rightX, top + 1, color);
+            context.fill(left, bottom - 1, rightX, bottom, color);
+            context.fill(left, top, left + 1, bottom, color);
+            context.fill(rightX - 1, top, rightX, bottom, color);
+
+            // Подпись: Имя + дистанция в метрах
+            int dist = (int) client.player.distanceTo(entity);
+            String label = entity.getName().getString() + " [" + dist + "m]";
+            context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
+        }
     }
 }
