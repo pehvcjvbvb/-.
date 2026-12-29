@@ -19,14 +19,14 @@ public class MCESPClient implements ClientModInitializer {
                 "key.mcesp.menu",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "category.mcesp"
+                KeyBinding.Category.MISC
         ));
 
         AIM_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mcesp.aimbot",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
-                "category.mcesp"
+                KeyBinding.Category.MISC
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
