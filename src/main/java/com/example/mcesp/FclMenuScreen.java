@@ -1,69 +1,126 @@
 package com.example.mcesp;
 
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 public class FclMenuScreen extends Screen {
 
+    private int colWidth;
+    private int startX;
+    private int startY;
+    private int gapX;
+
     public FclMenuScreen() {
-        super(Text.literal("MCESP FCL Меню"));
+        super(Text.literal("MCESP ClickGUI"));
     }
 
     @Override
     protected void init() {
-        int centerX = this.width / 2;
-        int startY = this.height / 6;
-        int btnWidth = 220;
-        int btnHeight = 22;
-        int gap = 26;
+        int cols = 3;
+        this.colWidth = Math.min(125, (this.width - 40) / cols);
+        this.gapX = 8;
+        int totalWidth = cols * colWidth + (cols - 1) * gapX;
+        this.startX = (this.width - totalWidth) / 2;
+        this.startY = 38;
 
-        this.addDrawableChild(ButtonWidget.builder(getEspText(), btn -> {
-            ModConfig.espEnabled = !ModConfig.espEnabled;
-            btn.setMessage(getEspText());
-        }).dimensions(centerX - btnWidth / 2, startY, btnWidth, btnHeight).build());
+        int btnH = 20;
+        int stepY = 23;
 
-        this.addDrawableChild(ButtonWidget.builder(getAimText(), btn -> {
+        // --- КОЛОНКА 1: COMBAT ---
+        int c1X = startX;
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("AimBot", ModConfig.aimBotEnabled), btn -> {
             ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
-            btn.setMessage(getAimText());
-        }).dimensions(centerX - btnWidth / 2, startY + gap, btnWidth, btnHeight).build());
+            btn.setMessage(getToggleText("AimBot", ModConfig.aimBotEnabled));
+        }).dimensions(c1X, startY + 22, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getTriggerText(), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("TriggerBot", ModConfig.triggerBotEnabled), btn -> {
             ModConfig.triggerBotEnabled = !ModConfig.triggerBotEnabled;
-            btn.setMessage(getTriggerText());
-        }).dimensions(centerX - btnWidth / 2, startY + gap * 2, btnWidth, btnHeight).build());
+            btn.setMessage(getToggleText("TriggerBot", ModConfig.triggerBotEnabled));
+        }).dimensions(c1X, startY + 22 + stepY, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getTargetText(), btn -> {
-            ModConfig.playersOnly = !ModConfig.playersOnly;
-            btn.setMessage(getTargetText());
-        }).dimensions(centerX - btnWidth / 2, startY + gap * 3, btnWidth, btnHeight).build());
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoSprint", ModConfig.autoSprintEnabled), btn -> {
+            ModConfig.autoSprintEnabled = !ModConfig.autoSprintEnabled;
+            btn.setMessage(getToggleText("AutoSprint", ModConfig.autoSprintEnabled));
+        }).dimensions(c1X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getHudText(), btn -> {
+        // --- КОЛОНКА 2: VISUAL ---
+        int c2X = startX + colWidth + gapX;
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("ESP", ModConfig.espEnabled), btn -> {
+            ModConfig.espEnabled = !ModConfig.espEnabled;
+            btn.setMessage(getToggleText("ESP", ModConfig.espEnabled));
+        }).dimensions(c2X, startY + 22, colWidth, btnH).build());
+
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("FullBright", ModConfig.fullBrightEnabled), btn -> {
+            ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
+            btn.setMessage(getToggleText("FullBright", ModConfig.fullBrightEnabled));
+        }).dimensions(c2X, startY + 22 + stepY, colWidth, btnH).build());
+
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("HUD", ModConfig.hudEnabled), btn -> {
             ModConfig.hudEnabled = !ModConfig.hudEnabled;
-            btn.setMessage(getHudText());
-        }).dimensions(centerX - btnWidth / 2, startY + gap * 4, btnWidth, btnHeight).build());
+            btn.setMessage(getToggleText("HUD", ModConfig.hudEnabled));
+        }).dimensions(c2X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть меню"), btn -> this.close())
-                .dimensions(centerX - btnWidth / 2, startY + gap * 5 + 8, btnWidth, btnHeight).build());
+        // --- КОЛОНКА 3: SETTINGS ---
+        int c3X = startX + (colWidth + gapX) * 2;
+        this.addDrawableChild(ButtonWidget.builder(getPlayersText(), btn -> {
+            ModConfig.playersOnly = !ModConfig.playersOnly;
+            btn.setMessage(getPlayersText());
+        }).dimensions(c3X, startY + 22, colWidth, btnH).build());
+
+        this.addDrawableChild(ButtonWidget.builder(getAimRangeText(), btn -> {
+            if (ModConfig.aimRange == 4.5) ModConfig.aimRange = 5.5;
+            else if (ModConfig.aimRange == 5.5) ModConfig.aimRange = 7.0;
+            else ModConfig.aimRange = 4.5;
+            btn.setMessage(getAimRangeText());
+        }).dimensions(c3X, startY + 22 + stepY, colWidth, btnH).build());
+
+        this.addDrawableChild(ButtonWidget.builder(getEspRangeText(), btn -> {
+            if (ModConfig.espRange == 30.0) ModConfig.espRange = 60.0;
+            else if (ModConfig.espRange == 60.0) ModConfig.espRange = 120.0;
+            else ModConfig.espRange = 30.0;
+            btn.setMessage(getEspRangeText());
+        }).dimensions(c3X, startY + 22 + stepY * 2, colWidth, btnH).build());
+
+        // Кнопка закрытия снизу по центру
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), btn -> this.close())
+                .dimensions(this.width / 2 - 60, startY + 22 + stepY * 3 + 12, 120, 20).build());
     }
 
-    private Text getEspText() {
-        return Text.literal("ESP (Подсветка): " + (ModConfig.espEnabled ? "§aВКЛ" : "§cВЫКЛ"));
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Полупрозрачный тёмный фон экрана
+        context.fill(0, 0, this.width, this.height, 0x880B0E17);
+
+        String[] titles = {"Combat", "Visual", "Settings"};
+        int panelHeight = 22 + 23 * 3 + 4;
+
+        for (int i = 0; i < 3; i++) {
+            int x = startX + i * (colWidth + gapX);
+            // Тёмно-синяя карточка колонки (как на скриншоте)
+            context.fill(x - 2, startY, x + colWidth + 2, startY + panelHeight, 0xE6161B28);
+            // Синяя шапка категории
+            context.fill(x - 2, startY, x + colWidth + 2, startY + 19, 0xFF1F283B);
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§b§l" + titles[i]), x + colWidth / 2, startY + 6, 0xFFFFFFFF);
+        }
+
+        super.render(context, mouseX, mouseY, delta);
     }
 
-    private Text getAimText() {
-        return Text.literal("AimBot (Наводка): " + (ModConfig.aimBotEnabled ? "§aВКЛ" : "§cВЫКЛ"));
+    private Text getToggleText(String name, boolean state) {
+        return Text.literal((state ? "§a" : "§7") + name);
     }
 
-    private Text getTriggerText() {
-        return Text.literal("TriggerBot (Авто-удар): " + (ModConfig.triggerBotEnabled ? "§aВКЛ" : "§cВЫКЛ"));
+    private Text getPlayersText() {
+        return Text.literal(ModConfig.playersOnly ? "§bPlayers Only" : "§eAll Entities");
     }
 
-    private Text getTargetText() {
-        return Text.literal("Цели: " + (ModConfig.playersOnly ? "§bТолько игроки" : "§eВсе мобы и игроки"));
+    private Text getAimRangeText() {
+        return Text.literal("Aim: §f" + ModConfig.aimRange + "m");
     }
 
-    private Text getHudText() {
-        return Text.literal("HUD (Список на экране): " + (ModConfig.hudEnabled ? "§aВКЛ" : "§cВЫКЛ"));
+    private Text getEspRangeText() {
+        return Text.literal("ESP: §f" + (int) ModConfig.espRange + "m");
     }
 }
