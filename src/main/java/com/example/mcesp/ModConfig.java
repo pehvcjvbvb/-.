@@ -1,5 +1,10 @@
 package com.example.mcesp;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.passive.PassiveEntity;
+import net.minecraft.entity.player.PlayerEntity;
+
 public class ModConfig {
     // Бой
     public static boolean killAuraEnabled = false;
@@ -13,8 +18,17 @@ public class ModConfig {
     public static boolean fullBrightEnabled = false;
     public static boolean hudEnabled = true;
 
-    // Настройки
-    public static boolean playersOnly = true;
+    // Настройки: 0 = Только игроки, 1 = Враждебные мобы, 2 = Мирные мобы, 3 = Все сущности
+    public static int targetMode = 0;
     public static double aimRange = 5.5;
     public static double espRange = 60.0;
+
+    public static boolean matchesTargetFilter(Entity entity) {
+        return switch (targetMode) {
+            case 0 -> entity instanceof PlayerEntity;
+            case 1 -> entity instanceof HostileEntity;
+            case 2 -> entity instanceof PassiveEntity;
+            default -> true;
+        };
+    }
 }
