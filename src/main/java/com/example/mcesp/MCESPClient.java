@@ -53,7 +53,8 @@ public class MCESPClient implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.world == null || client.options.hudHidden) return;
+            if (client.player == null || client.world == null) return;
+            
 
             if (ModConfig.espEnabled) {
                 render2DEsp(drawContext, client);
