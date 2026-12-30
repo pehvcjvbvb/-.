@@ -67,7 +67,6 @@ public class MCESPClient implements ClientModInitializer {
             }
         });
     }
-
     private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
@@ -82,24 +81,33 @@ public class MCESPClient implements ClientModInitializer {
         int boxWidth = 132;
         int boxHeight = 18 + active.size() * 11;
 
+        // 1. Темная подложка HUD
+        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0xCC0B0E17);
+        context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
+
+        // 2. Поднимаем текст на передний план (Z = 100), чтобы подложка не накрывала его
+        context.getMatrices().push();
+        context.getMatrices().translate(0.0f, 0.0f, 100.0f);
+
         Text title = Text.literal("Gemini").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD)
                 .append(Text.literal("Cheat").formatted(Formatting.AQUA, Formatting.BOLD))
-                .append(Text.literal(" | ").formatted(Formatting.DARK_GRAY))
+                .append(Text.literal(" | ").formatted(Formatting.GRAY))
                 .append(Text.literal(fps + " FPS").formatted(Formatting.WHITE));
 
         context.drawTextWithShadow(client.textRenderer, title, 12, 10, 0xFFFFFFFF);
 
         int y = 23;
         for (String name : active) {
-            Text item = Text.literal("› ").formatted(Formatting.GRAY)
+            Text item = Text.literal("› ").formatted(Formatting.LIGHT_PURPLE)
                     .append(Text.literal(name).formatted(Formatting.WHITE));
             context.drawTextWithShadow(client.textRenderer, item, 12, y, 0xFFFFFFFF);
             y += 11;
         }
 
-        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0x990B0E17);
-        context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
+        context.getMatrices().pop();
     }
+
+    
 
     private static void render2DEsp(DrawContext context, MinecraftClient client) {
         int width = client.getWindow().getScaledWidth();
