@@ -19,8 +19,9 @@ public class ModConfig {
     public static boolean fullBrightEnabled = false;
     public static boolean hudEnabled = true;
 
-    // Настройки: 0 = Только игроки, 1 = Враждебные мобы, 2 = Мирные мобы, 3 = Все сущности
-    public static int targetMode = 0;
+    // Настройки и движение
+    public static boolean noFallEnabled = false;
+    public static int targetMode = 0; // 0 = Игроки, 1 = Враждебные, 2 = Мирные, 3 = Все
     public static double aimRange = 5.5;
     public static double espRange = 60.0;
 
