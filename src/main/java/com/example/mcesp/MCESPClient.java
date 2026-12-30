@@ -67,10 +67,7 @@ public class MCESPClient implements ClientModInitializer {
             }
         });
     }
-    
 
-        context.getMatrices().pop();
-    }
     private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
@@ -85,7 +82,6 @@ public class MCESPClient implements ClientModInitializer {
         int boxWidth = 132;
         int boxHeight = 18 + active.size() * 11;
 
-        // Легкая полупрозрачная подложка (не затемняет текст) + яркая фиолетовая полоска
         context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0x450B0E17);
         context.fill(6, 6, 8, 6 + boxHeight, 0xFF9D4EDD);
 
@@ -104,8 +100,6 @@ public class MCESPClient implements ClientModInitializer {
             y += 11;
         }
     }
-
-    
 
     private static void render2DEsp(DrawContext context, MinecraftClient client) {
         int width = client.getWindow().getScaledWidth();
