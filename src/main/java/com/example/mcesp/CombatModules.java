@@ -18,8 +18,44 @@ import net.minecraft.util.math.Vec3d;
 
 public class CombatModules {
 
+    private static int flyKickTimer = 0;
+
     public static void onTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
+
+        // Flight (Полёт в выживании + анти-кик каждые 40 тиков)
+        if (ModConfig.flightEnabled) {
+            client.player.getAbilities().allowFlying = true;
+            client.player.getAbilities().flying = true;
+            client.player.getAbilities().setFlySpeed(0.08f);
+
+            if (++flyKickTimer >= 40) {
+                flyKickTimer = 0;
+                Vec3d vel = client.player.getVelocity();
+                client.player.setVelocity(vel.x, -0.04, vel.z);
+            }
+        } else if (!client.player.isCreative() && !client.player.isSpectator()) {
+            if (client.player.getAbilities().allowFlying || client.player.getAbilities().flying) {
+                client.player.getAbilities().allowFlying = false;
+                client.player.getAbilities().flying = false;
+                client.player.getAbilities().setFlySpeed(0.05f);
+            }
+        }
+
+        // Speed (Ускорение бега по земле и в воздухе)
+        if (ModConfig.speedEnabled && !ModConfig.flightEnabled) {
+            if (client.player.forwardSpeed != 0 || client.player.sidewaysSpeed != 0) {
+                float yawRad = (float) Math.toRadians(client.player.getYaw());
+                double speed = 0.36; // Оптимальная скорость без резких откатов
+                double forward = client.player.forwardSpeed;
+                double strafe = client.player.sidewaysSpeed;
+
+                double motionX = (-Math.sin(yawRad) * forward + Math.cos(yawRad) * strafe) * speed;
+                double motionZ = (Math.cos(yawRad) * forward + Math.sin(yawRad) * strafe) * speed;
+                Vec3d currentVel = client.player.getVelocity();
+                client.player.setVelocity(motionX, currentVel.y, motionZ);
+            }
+        }
 
         // NoFall (Отключение урона от падения)
         if (ModConfig.noFallEnabled && client.player.fallDistance > 2.5f && !client.player.isGliding()) {
