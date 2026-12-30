@@ -23,7 +23,8 @@ public abstract class EntityMixin {
         if (client.player == null || self == client.player) return;
         if (!(self instanceof LivingEntity living) || !living.isAlive()) return;
 
-        if (!ModConfig.playersOnly || self instanceof PlayerEntity) {
+        if (ModConfig.matchesTargetFilter(self)) {
+            
             cir.setReturnValue(true);
         }
     }
