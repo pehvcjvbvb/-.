@@ -59,8 +59,8 @@ public class MCESPClient implements ClientModInitializer {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-            if (ModConfig.espEnabled) {
-                render2DEsp(drawContext, client);
+            if (ModConfig.espEnabled || ModConfig.tracersEnabled) {
+                render2DEspAndTracers(drawContext, client);
             }
 
             if (ModConfig.hudEnabled) {
@@ -72,6 +72,7 @@ public class MCESPClient implements ClientModInitializer {
     private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
+        if (ModConfig.tracersEnabled) active.add("Tracers");
         if (ModConfig.killAuraEnabled) active.add("KillAura");
         if (ModConfig.aimBotEnabled) active.add("AimBot");
         if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
@@ -102,9 +103,11 @@ public class MCESPClient implements ClientModInitializer {
         }
     }
 
-    private static void render2DEsp(DrawContext context, MinecraftClient client) {
+    private static void render2DEspAndTracers(DrawContext context, MinecraftClient client) {
         int width = client.getWindow().getScaledWidth();
         int height = client.getWindow().getScaledHeight();
+        int centerX = width / 2;
+        int centerY = height / 2;
 
         Vec3d camPos = client.player.getEyePos();
         float yaw = client.player.getYaw();
@@ -140,10 +143,25 @@ public class MCESPClient implements ClientModInitializer {
             Vec3d rel = targetPos.subtract(camPos);
 
             double z = rel.dotProduct(forward);
-            if (z <= 0.1) continue;
-
             double x = rel.dotProduct(right);
             double y = rel.dotProduct(up);
+
+            int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : (entity instanceof HostileEntity ? 0xFFFF8800 : 0xFF88FF44);
+
+            // Трейсеры (линии от центра экрана к цели, работают даже если цель сзади/сбоку)
+            if (ModConfig.tracersEnabled) {
+                double zSafe = (z <= 0.1) ? 0.1 : z;
+                double ndcX = x / (zSafe * tanHalfFov * aspect);
+                double ndcY = y / (zSafe * tanHalfFov);
+                if (z <= 0.1) {
+                    ndcY = -Math.abs(ndcY) - 1.0;
+                }
+                int tracerX = MathHelper.clamp((int) ((ndcX + 1.0) * 0.5 * width), 4, width - 4);
+                int tracerY = MathHelper.clamp((int) ((1.0 - ndcY) * 0.5 * height), 4, height - 4);
+                drawLine(context, centerX, centerY, tracerX, tracerY, color);
+            }
+
+            if (!ModConfig.espEnabled || z <= 0.1) continue;
 
             double ndcX = x / (z * tanHalfFov * aspect);
             double ndcY = y / (z * tanHalfFov);
@@ -163,13 +181,12 @@ public class MCESPClient implements ClientModInitializer {
             int rightX = screenX + boxW / 2;
             int bottom = screenY + boxH / 2;
 
-            int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : (entity instanceof HostileEntity ? 0xFFFF8800 : 0xFF88FF44);
-
             context.fill(left, top, rightX, top + 1, color);
             context.fill(left, bottom - 1, rightX, bottom, color);
             context.fill(left, top, left + 1, bottom, color);
             context.fill(rightX - 1, top, rightX, bottom, color);
 
+            // Полоска здоровья (HP Bar)
             float maxHp = Math.max(1.0f, living.getMaxHealth());
             float currentHp = MathHelper.clamp(living.getHealth(), 0.0f, maxHp);
             float hpPercent = currentHp / maxHp;
@@ -186,6 +203,23 @@ public class MCESPClient implements ClientModInitializer {
 
             String label = entity.getName().getString() + " [" + (int) dist + "m] §a" + (int) Math.ceil(currentHp + living.getAbsorptionAmount()) + "❤";
             context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
+        }
+    }
+
+    private static void drawLine(DrawContext context, int x0, int y0, int x1, int y1, int color) {
+        int dx = x1 - x0;
+        int dy = y1 - y0;
+        int steps = Math.max(Math.abs(dx), Math.abs(dy));
+        if (steps == 0) {
+            context.fill(x0, y0, x0 + 1, y0 + 1, color);
+            return;
+        }
+        // Шаг в 2 пикселя для высокой производительности (FPS) на телефоне в FCL
+        int stepInc = Math.max(1, steps / 120);
+        for (int i = 0; i <= steps; i += stepInc) {
+            int px = x0 + (dx * i) / steps;
+            int py = y0 + (dy * i) / steps;
+            context.fill(px, py, px + 1, py + 1, color);
         }
     }
 }
