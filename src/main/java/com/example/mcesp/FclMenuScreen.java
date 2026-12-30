@@ -74,9 +74,9 @@ public class FclMenuScreen extends Screen {
 
         // --- КОЛОНКА 3: НАСТРОЙКИ ---
         int c3X = startX + (colWidth + gapX) * 2;
-        this.addDrawableChild(ButtonWidget.builder(getPlayersText(), btn -> {
-            ModConfig.playersOnly = !ModConfig.playersOnly;
-            btn.setMessage(getPlayersText());
+        this.addDrawableChild(ButtonWidget.builder(getTargetModeText(), btn -> {
+            ModConfig.targetMode = (ModConfig.targetMode + 1) % 4;
+            btn.setMessage(getTargetModeText());
         }).dimensions(c3X, startY + 22, colWidth, btnH).build());
 
         this.addDrawableChild(ButtonWidget.builder(getAimRangeText(), btn -> {
@@ -121,8 +121,13 @@ public class FclMenuScreen extends Screen {
         return Text.literal((state ? "§d● §f" : "§8○ §7") + name);
     }
 
-    private Text getPlayersText() {
-        return Text.literal(ModConfig.playersOnly ? "§bТолько игроки" : "§5Все сущности");
+    private Text getTargetModeText() {
+        return switch (ModConfig.targetMode) {
+            case 0 -> Text.literal("§bТолько игроки");
+            case 1 -> Text.literal("§cВраждебные");
+            case 2 -> Text.literal("§aМирные мобы");
+            default -> Text.literal("§5Все сущности");
+        };
     }
 
     private Text getAimRangeText() {
