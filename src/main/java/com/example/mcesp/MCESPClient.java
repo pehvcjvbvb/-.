@@ -127,6 +127,9 @@ public class MCESPClient implements ClientModInitializer {
 
         double tanHalfFov = Math.tan(Math.toRadians(fov / 2.0));
         double aspect = (double) width / (double) height;
+        double maxDistSq = ModConfig.espRange * ModConfig.espRange;
+
+        int tracersDrawn = 0;
 
         for (Entity entity : client.world.getEntities()) {
             if (entity == client.player || !(entity instanceof LivingEntity living) || !living.isAlive()) {
@@ -136,20 +139,20 @@ public class MCESPClient implements ClientModInitializer {
                 continue;
             }
 
-            double dist = client.player.distanceTo(entity);
-            if (dist > ModConfig.espRange) continue;
+            double distSq = client.player.squaredDistanceTo(entity);
+            if (distSq > maxDistSq) continue;
 
-            Vec3d targetPos = new Vec3d(entity.getX(), entity.getY() + entity.getHeight() / 2.0, entity.getZ());
-            Vec3d rel = targetPos.subtract(camPos);
+            double relX = entity.getX() - camPos.x;
+            double relY = (entity.getY() + entity.getHeight() * 0.5) - camPos.y;
+            double relZ = entity.getZ() - camPos.z;
 
-            double z = rel.dotProduct(forward);
-            double x = rel.dotProduct(right);
-            double y = rel.dotProduct(up);
+            double z = relX * forward.x + relY * forward.y + relZ * forward.z;
+            double x = relX * right.x + relY * right.y + relZ * right.z;
+            double y = relX * up.x + relY * up.y + relZ * up.z;
 
             int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : (entity instanceof HostileEntity ? 0xFFFF8800 : 0xFF88FF44);
 
-            // Трейсеры (линии от центра экрана к цели, работают даже если цель сзади/сбоку)
-            if (ModConfig.tracersEnabled) {
+            if (ModConfig.tracersEnabled && tracersDrawn < 12) {
                 double zSafe = (z <= 0.1) ? 0.1 : z;
                 double ndcX = x / (zSafe * tanHalfFov * aspect);
                 double ndcY = y / (zSafe * tanHalfFov);
@@ -158,7 +161,8 @@ public class MCESPClient implements ClientModInitializer {
                 }
                 int tracerX = MathHelper.clamp((int) ((ndcX + 1.0) * 0.5 * width), 4, width - 4);
                 int tracerY = MathHelper.clamp((int) ((1.0 - ndcY) * 0.5 * height), 4, height - 4);
-                drawLine(context, centerX, centerY, tracerX, tracerY, color);
+                drawLineFast(context, centerX, centerY, tracerX, tracerY, color);
+                tracersDrawn++;
             }
 
             if (!ModConfig.espEnabled || z <= 0.1) continue;
@@ -186,7 +190,6 @@ public class MCESPClient implements ClientModInitializer {
             context.fill(left, top, left + 1, bottom, color);
             context.fill(rightX - 1, top, rightX, bottom, color);
 
-            // Полоска здоровья (HP Bar)
             float maxHp = Math.max(1.0f, living.getMaxHealth());
             float currentHp = MathHelper.clamp(living.getHealth(), 0.0f, maxHp);
             float hpPercent = currentHp / maxHp;
@@ -201,25 +204,20 @@ public class MCESPClient implements ClientModInitializer {
             context.fill(barLeft - 1, top - 1, barRight + 1, bottom + 1, 0xAA000000);
             context.fill(barLeft, barTop, barRight, bottom, hpColor);
 
-            String label = entity.getName().getString() + " [" + (int) dist + "m] §a" + (int) Math.ceil(currentHp + living.getAbsorptionAmount()) + "❤";
+            int dist = (int) Math.sqrt(distSq);
+            String label = entity.getName().getString() + " [" + dist + "m] §a" + (int) Math.ceil(currentHp + living.getAbsorptionAmount()) + "❤";
             context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
         }
     }
 
-    private static void drawLine(DrawContext context, int x0, int y0, int x1, int y1, int color) {
+    private static void drawLineFast(DrawContext context, int x0, int y0, int x1, int y1, int color) {
         int dx = x1 - x0;
         int dy = y1 - y0;
-        int steps = Math.max(Math.abs(dx), Math.abs(dy));
-        if (steps == 0) {
-            context.fill(x0, y0, x0 + 1, y0 + 1, color);
-            return;
-        }
-        // Шаг в 2 пикселя для высокой производительности (FPS) на телефоне в FCL
-        int stepInc = Math.max(1, steps / 120);
-        for (int i = 0; i <= steps; i += stepInc) {
-            int px = x0 + (dx * i) / steps;
-            int py = y0 + (dy * i) / steps;
-            context.fill(px, py, px + 1, py + 1, color);
+        int segments = 24;
+        for (int i = 0; i <= segments; i++) {
+            int px = x0 + (dx * i) / segments;
+            int py = y0 + (dy * i) / segments;
+            context.fill(px, py, px + 2, py + 2, color);
         }
     }
 }
