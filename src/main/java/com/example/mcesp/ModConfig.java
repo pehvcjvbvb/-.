@@ -15,6 +15,7 @@ public class ModConfig {
 
     // Визуал
     public static boolean espEnabled = false;
+    public static boolean tracersEnabled = false;
     public static boolean fullBrightEnabled = false;
     public static boolean hudEnabled = true;
 
