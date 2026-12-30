@@ -98,6 +98,11 @@ public class FclMenuScreen extends Screen {
             btn.setMessage(getEspRangeText());
         }).dimensions(c3X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("NoFall", ModConfig.noFallEnabled), btn -> {
+            ModConfig.noFallEnabled = !ModConfig.noFallEnabled;
+            btn.setMessage(getToggleText("NoFall", ModConfig.noFallEnabled));
+        }).dimensions(c3X, startY + 22 + stepY * 3, colWidth, btnH).build());
+
         // Кнопка закрытия
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), btn -> this.close())
             .dimensions(this.width / 2 - 60, startY + 22 + stepY * 5 + 10, 120, 20).build());
