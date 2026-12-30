@@ -4,6 +4,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
@@ -14,6 +16,7 @@ import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -24,6 +27,11 @@ import java.util.List;
 public class MCESPClient implements ClientModInitializer {
     public static KeyBinding MENU_KEY;
     public static KeyBinding AIM_KEY;
+
+    private static final List<OreTarget> cachedOres = new ArrayList<>();
+    private static int xrayScanTimer = 0;
+
+    private record OreTarget(BlockPos pos, int color) {}
 
     @Override
     public void onInitializeClient() {
@@ -53,11 +61,24 @@ public class MCESPClient implements ClientModInitializer {
             }
 
             CombatModules.onTick(client);
+
+            if (ModConfig.xrayEnabled && client.player != null && client.world != null) {
+                if (++xrayScanTimer >= 10) {
+                    xrayScanTimer = 0;
+                    scanNearbyOres(client);
+                }
+            } else if (!cachedOres.isEmpty()) {
+                cachedOres.clear();
+            }
         });
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.world == null || client.options.hudHidden) return;
+
+            if (ModConfig.xrayEnabled && !cachedOres.isEmpty()) {
+                renderXrayOres(drawContext, client);
+            }
 
             if (ModConfig.espEnabled || ModConfig.tracersEnabled) {
                 render2DEspAndTracers(drawContext, client);
@@ -69,18 +90,102 @@ public class MCESPClient implements ClientModInitializer {
         });
     }
 
+    private static void scanNearbyOres(MinecraftClient client) {
+        cachedOres.clear();
+        BlockPos playerPos = client.player.getBlockPos();
+        int radius = 16;
+
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = playerPos.add(dx, dy, dz);
+                    Block block = client.world.getBlockState(pos).getBlock();
+                    int color = getOreColor(block);
+                    if (color != 0) {
+                        cachedOres.add(new OreTarget(pos, color));
+                        if (cachedOres.size() >= 80) return;
+                    }
+                }
+            }
+        }
+    }
+
+    private static int getOreColor(Block block) {
+        if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) return 0xFF00FFFF;
+        if (block == Blocks.ANCIENT_DEBRIS) return 0xFFFF44CC;
+        if (block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE) return 0xFF22FF44;
+        if (block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE || block == Blocks.NETHER_GOLD_ORE) return 0xFFFFDD22;
+        if (block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE) return 0xFFFFAA77;
+        return 0;
+    }
+
+    private static void renderXrayOres(DrawContext context, MinecraftClient client) {
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+
+        Vec3d camPos = client.player.getEyePos();
+        float yaw = client.player.getYaw();
+        float pitch = client.player.getPitch();
+        double fov = client.options.getFov().getValue();
+
+        double yawRad = Math.toRadians(yaw);
+        double pitchRad = Math.toRadians(pitch);
+
+        Vec3d forward = new Vec3d(
+                -Math.sin(yawRad) * Math.cos(pitchRad),
+                -Math.sin(pitchRad),
+                Math.cos(yawRad) * Math.cos(pitchRad)
+        ).normalize();
+        Vec3d right = forward.crossProduct(new Vec3d(0, 1, 0)).normalize();
+        Vec3d up = right.crossProduct(forward).normalize();
+
+        double tanHalfFov = Math.tan(Math.toRadians(fov / 2.0));
+        double aspect = (double) width / (double) height;
+
+        for (OreTarget ore : cachedOres) {
+            double relX = (ore.pos.getX() + 0.5) - camPos.x;
+            double relY = (ore.pos.getY() + 0.5) - camPos.y;
+            double relZ = (ore.pos.getZ() + 0.5) - camPos.z;
+
+            double z = relX * forward.x + relY * forward.y + relZ * forward.z;
+            if (z <= 0.2) continue;
+
+            double x = relX * right.x + relY * right.y + relZ * right.z;
+            double y = relX * up.x + relY * up.y + relZ * up.z;
+
+            double ndcX = x / (z * tanHalfFov * aspect);
+            double ndcY = y / (z * tanHalfFov);
+
+            int screenX = (int) ((ndcX + 1.0) * 0.5 * width);
+            int screenY = (int) ((1.0 - ndcY) * 0.5 * height);
+
+            if (screenX < 0 || screenX > width || screenY < 0 || screenY > height) continue;
+
+            int halfSize = MathHelper.clamp((int) ((0.45 / z) * (height / (2.0 * tanHalfFov))), 3, 24);
+            int left = screenX - halfSize;
+            int top = screenY - halfSize;
+            int rightX = screenX + halfSize;
+            int bottom = screenY + halfSize;
+
+            context.fill(left, top, rightX, top + 1, ore.color);
+            context.fill(left, bottom - 1, rightX, bottom, ore.color);
+            context.fill(left, top, left + 1, bottom, ore.color);
+            context.fill(rightX - 1, top, rightX, bottom, ore.color);
+        }
+    }
     private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
         if (ModConfig.tracersEnabled) active.add("Tracers");
+        if (ModConfig.xrayEnabled) active.add("X-Ray");
         if (ModConfig.killAuraEnabled) active.add("KillAura");
         if (ModConfig.aimBotEnabled) active.add("AimBot");
         if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
         if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
         if (ModConfig.autoTotemEnabled) active.add("AutoTotem");
         if (ModConfig.fullBrightEnabled) active.add("FullBright");
-if (ModConfig.noFallEnabled) active.add("NoFall");
-        
+        if (ModConfig.noFallEnabled) active.add("NoFall");
+
         int fps = client.getCurrentFps();
         int boxWidth = 132;
         int boxHeight = 18 + active.size() * 11;
