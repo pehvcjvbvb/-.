@@ -24,6 +24,7 @@ public class ModConfig {
     public static boolean noFallEnabled = false;
     public static boolean flightEnabled = false;
     public static boolean speedEnabled = false;
+    public static boolean safeWalkEnabled = false;
     public static int targetMode = 0; // 0 = Игроки, 1 = Враждебные, 2 = Мирные, 3 = Все
     public static double aimRange = 5.5;
     public static double espRange = 60.0;
