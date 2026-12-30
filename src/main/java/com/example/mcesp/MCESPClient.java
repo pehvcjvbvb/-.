@@ -187,6 +187,7 @@ public class MCESPClient implements ClientModInitializer {
         if (ModConfig.noFallEnabled) active.add("NoFall");
         if (ModConfig.flightEnabled) active.add("Flight");
         if (ModConfig.speedEnabled) active.add("Speed");
+                if (ModConfig.safeWalkEnabled) active.add("SafeWalk");
         
         int fps = client.getCurrentFps();
         int boxWidth = 132;
