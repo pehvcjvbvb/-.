@@ -10,6 +10,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -128,7 +129,7 @@ public class MCESPClient implements ClientModInitializer {
             if (entity == client.player || !(entity instanceof LivingEntity living) || !living.isAlive()) {
                 continue;
             }
-            if (ModConfig.playersOnly && !(entity instanceof PlayerEntity)) {
+            if (!ModConfig.matchesTargetFilter(entity)) {
                 continue;
             }
 
@@ -162,15 +163,13 @@ public class MCESPClient implements ClientModInitializer {
             int rightX = screenX + boxW / 2;
             int bottom = screenY + boxH / 2;
 
-            int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : 0xFFFFDD22;
+            int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 : (entity instanceof HostileEntity ? 0xFFFF8800 : 0xFF88FF44);
 
-            // Основная рамка ESP
             context.fill(left, top, rightX, top + 1, color);
             context.fill(left, bottom - 1, rightX, bottom, color);
             context.fill(left, top, left + 1, bottom, color);
             context.fill(rightX - 1, top, rightX, bottom, color);
 
-            // Полоска здоровья (HP Bar) слева от рамки
             float maxHp = Math.max(1.0f, living.getMaxHealth());
             float currentHp = MathHelper.clamp(living.getHealth(), 0.0f, maxHp);
             float hpPercent = currentHp / maxHp;
@@ -180,14 +179,11 @@ public class MCESPClient implements ClientModInitializer {
             int filledHeight = (int) ((bottom - top) * hpPercent);
             int barTop = bottom - filledHeight;
 
-            // Плавный цвет: зеленый -> желтый -> красный
             int hpColor = (hpPercent > 0.6f) ? 0xFF22FF44 : (hpPercent > 0.3f ? 0xFFFFDD22 : 0xFFFF2222);
 
-            // Темный фон под полоской + сама заполненная шкала HP
             context.fill(barLeft - 1, top - 1, barRight + 1, bottom + 1, 0xAA000000);
             context.fill(barLeft, barTop, barRight, bottom, hpColor);
 
-            // Имя, дистанция и текущее HP сверху
             String label = entity.getName().getString() + " [" + (int) dist + "m] §a" + (int) Math.ceil(currentHp + living.getAbsorptionAmount()) + "❤";
             context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
         }
