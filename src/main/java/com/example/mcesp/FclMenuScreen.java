@@ -62,15 +62,20 @@ public class FclMenuScreen extends Screen {
             btn.setMessage(getToggleText("ESP", ModConfig.espEnabled));
         }).dimensions(c2X, startY + 22, colWidth, btnH).build());
 
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("Tracers", ModConfig.tracersEnabled), btn -> {
+            ModConfig.tracersEnabled = !ModConfig.tracersEnabled;
+            btn.setMessage(getToggleText("Tracers", ModConfig.tracersEnabled));
+        }).dimensions(c2X, startY + 22 + stepY, colWidth, btnH).build());
+
         this.addDrawableChild(ButtonWidget.builder(getToggleText("FullBright", ModConfig.fullBrightEnabled), btn -> {
             ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
             btn.setMessage(getToggleText("FullBright", ModConfig.fullBrightEnabled));
-        }).dimensions(c2X, startY + 22 + stepY, colWidth, btnH).build());
+        }).dimensions(c2X, startY + 22 + stepY * 2, colWidth, btnH).build());
 
         this.addDrawableChild(ButtonWidget.builder(getToggleText("HUD", ModConfig.hudEnabled), btn -> {
             ModConfig.hudEnabled = !ModConfig.hudEnabled;
             btn.setMessage(getToggleText("HUD", ModConfig.hudEnabled));
-        }).dimensions(c2X, startY + 22 + stepY * 2, colWidth, btnH).build());
+        }).dimensions(c2X, startY + 22 + stepY * 3, colWidth, btnH).build());
 
         // --- КОЛОНКА 3: НАСТРОЙКИ ---
         int c3X = startX + (colWidth + gapX) * 2;
