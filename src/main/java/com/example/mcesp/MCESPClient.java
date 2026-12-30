@@ -1,5 +1,4 @@
 package com.example.mcesp;
-import net.minecraft.util.Formatting;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -13,6 +12,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -46,16 +46,17 @@ public class MCESPClient implements ClientModInitializer {
                     client.setScreen(new FclMenuScreen());
                 }
             }
+
             while (AIM_KEY.wasPressed()) {
                 ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
             }
+
             CombatModules.onTick(client);
         });
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.world == null) return;
-            
+            if (client.player == null || client.world == null || client.options.hudHidden) return;
 
             if (ModConfig.espEnabled) {
                 render2DEsp(drawContext, client);
@@ -67,7 +68,7 @@ public class MCESPClient implements ClientModInitializer {
         });
     }
 
-        private static void renderDarkHud(DrawContext context, MinecraftClient client) {
+    private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
         if (ModConfig.killAuraEnabled) active.add("KillAura");
@@ -78,22 +79,27 @@ public class MCESPClient implements ClientModInitializer {
         if (ModConfig.fullBrightEnabled) active.add("FullBright");
 
         int fps = client.getCurrentFps();
-        int boxWidth = 124;
+        int boxWidth = 132;
         int boxHeight = 18 + active.size() * 11;
 
-        // Темная подложка HUD внизу вверху с тонкой фиолетовой рамкой слева
-        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0xCC0B0E17);
-        context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
+        Text title = Text.literal("Gemini").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD)
+                .append(Text.literal("Cheat").formatted(Formatting.AQUA, Formatting.BOLD))
+                .append(Text.literal(" | ").formatted(Formatting.DARK_GRAY))
+                .append(Text.literal(fps + " FPS").formatted(Formatting.WHITE));
 
-        context.drawTextWithShadow(client.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §f" + fps + " FPS"), 12, 10, 0xFFFFFF);
+        context.drawTextWithShadow(client.textRenderer, title, 12, 10, 0xFFFFFFFF);
 
         int y = 23;
         for (String name : active) {
-            context.drawTextWithShadow(client.textRenderer, Text.literal("§7› §f" + name), 12, y, 0xFFFFFF);
+            Text item = Text.literal("› ").formatted(Formatting.GRAY)
+                    .append(Text.literal(name).formatted(Formatting.WHITE));
+            context.drawTextWithShadow(client.textRenderer, item, 12, y, 0xFFFFFFFF);
             y += 11;
         }
-    }
 
+        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0x990B0E17);
+        context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
+    }
 
     private static void render2DEsp(DrawContext context, MinecraftClient client) {
         int width = client.getWindow().getScaledWidth();
