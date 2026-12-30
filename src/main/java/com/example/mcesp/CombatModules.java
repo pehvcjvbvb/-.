@@ -40,7 +40,7 @@ public class CombatModules {
             }
         }
 
-        // KillAura (Авто-наводка + удар при полном откате оружия)
+        // KillAura
         if (ModConfig.killAuraEnabled) {
             Entity target = findTarget(client);
             if (target != null) {
@@ -52,7 +52,7 @@ public class CombatModules {
             }
         }
 
-        // AimBot (работает, только если выключена KillAura, чтобы не мешать друг другу)
+        // AimBot
         if (ModConfig.aimBotEnabled && !ModConfig.killAuraEnabled) {
             Entity target = findTarget(client);
             if (target != null) {
@@ -119,7 +119,7 @@ public class CombatModules {
         if (entity == player || !(entity instanceof LivingEntity living) || !living.isAlive()) {
             return false;
         }
-        return !ModConfig.playersOnly || (entity instanceof PlayerEntity);
+        return ModConfig.matchesTargetFilter(entity);
     }
 
     private static void aimAt(PlayerEntity player, Entity target) {
