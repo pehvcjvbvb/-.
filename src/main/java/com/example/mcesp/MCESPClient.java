@@ -67,6 +67,10 @@ public class MCESPClient implements ClientModInitializer {
             }
         });
     }
+    
+
+        context.getMatrices().pop();
+    }
     private static void renderDarkHud(DrawContext context, MinecraftClient client) {
         List<String> active = new ArrayList<>();
         if (ModConfig.espEnabled) active.add("ESP");
@@ -81,30 +85,24 @@ public class MCESPClient implements ClientModInitializer {
         int boxWidth = 132;
         int boxHeight = 18 + active.size() * 11;
 
-        // 1. Темная подложка HUD
-        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0xCC0B0E17);
-        context.fill(6, 6, 8, 6 + boxHeight, 0xFF6E56CF);
-
-        // 2. Поднимаем текст на передний план (Z = 100), чтобы подложка не накрывала его
-        context.getMatrices().push();
-        context.getMatrices().translate(0.0f, 0.0f, 100.0f);
+        // Легкая полупрозрачная подложка (не затемняет текст) + яркая фиолетовая полоска
+        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0x450B0E17);
+        context.fill(6, 6, 8, 6 + boxHeight, 0xFF9D4EDD);
 
         Text title = Text.literal("Gemini").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD)
                 .append(Text.literal("Cheat").formatted(Formatting.AQUA, Formatting.BOLD))
                 .append(Text.literal(" | ").formatted(Formatting.GRAY))
-                .append(Text.literal(fps + " FPS").formatted(Formatting.WHITE));
+                .append(Text.literal(fps + " FPS").formatted(Formatting.WHITE, Formatting.BOLD));
 
         context.drawTextWithShadow(client.textRenderer, title, 12, 10, 0xFFFFFFFF);
 
         int y = 23;
         for (String name : active) {
-            Text item = Text.literal("› ").formatted(Formatting.LIGHT_PURPLE)
+            Text item = Text.literal("› ").formatted(Formatting.AQUA)
                     .append(Text.literal(name).formatted(Formatting.WHITE));
             context.drawTextWithShadow(client.textRenderer, item, 12, y, 0xFFFFFFFF);
             y += 11;
         }
-
-        context.getMatrices().pop();
     }
 
     
