@@ -79,7 +79,8 @@ public class MCESPClient implements ClientModInitializer {
         if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
         if (ModConfig.autoTotemEnabled) active.add("AutoTotem");
         if (ModConfig.fullBrightEnabled) active.add("FullBright");
-
+if (ModConfig.noFallEnabled) active.add("NoFall");
+        
         int fps = client.getCurrentFps();
         int boxWidth = 132;
         int boxHeight = 18 + active.size() * 11;
