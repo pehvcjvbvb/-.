@@ -9,6 +9,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
@@ -19,6 +20,16 @@ public class CombatModules {
 
     public static void onTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
+
+        // NoFall (Отключение урона от падения)
+        if (ModConfig.noFallEnabled && client.player.fallDistance > 2.5f && !client.player.isGliding()) {
+            if (client.getNetworkHandler() != null) {
+                client.getNetworkHandler().sendPacket(
+                        new PlayerMoveC2SPacket.OnGroundOnly(true, client.player.horizontalCollision)
+                );
+                client.player.fallDistance = 0.0f;
+            }
+        }
 
         // AutoTotem
         if (ModConfig.autoTotemEnabled) {
