@@ -13,15 +13,31 @@ import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 public class CombatModules {
 
     private static int flyKickTimer = 0;
+    private static boolean autoSneaking = false;
 
     public static void onTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
+
+        // SafeWalk / AntiParkour (Авто-присед на краю блока, чтобы не упасть)
+        if (ModConfig.safeWalkEnabled && !ModConfig.flightEnabled) {
+            if (client.player.isOnGround() && isAtBlockEdge(client)) {
+                client.options.sneakKey.setPressed(true);
+                autoSneaking = true;
+            } else if (autoSneaking) {
+                client.options.sneakKey.setPressed(false);
+                autoSneaking = false;
+            }
+        } else if (autoSneaking) {
+            client.options.sneakKey.setPressed(false);
+            autoSneaking = false;
+        }
 
         // Flight (Полёт в выживании + анти-кик каждые 40 тиков)
         if (ModConfig.flightEnabled) {
@@ -46,7 +62,7 @@ public class CombatModules {
         if (ModConfig.speedEnabled && !ModConfig.flightEnabled) {
             if (client.player.forwardSpeed != 0 || client.player.sidewaysSpeed != 0) {
                 float yawRad = (float) Math.toRadians(client.player.getYaw());
-                double speed = 0.36; // Оптимальная скорость без резких откатов
+                double speed = 0.36;
                 double forward = client.player.forwardSpeed;
                 double strafe = client.player.sidewaysSpeed;
 
@@ -115,6 +131,13 @@ public class CombatModules {
                 client.player.swingHand(Hand.MAIN_HAND);
             }
         }
+    }
+
+    private static boolean isAtBlockEdge(MinecraftClient client) {
+        Box box = client.player.getBoundingBox();
+        Vec3d vel = client.player.getVelocity();
+        Box checkBox = box.offset(vel.x * 1.5, -0.5, vel.z * 1.5).contract(0.18, 0.0, 0.18);
+        return client.world.isSpaceEmpty(client.player, checkBox);
     }
 
     private static void handleAutoTotem(MinecraftClient client) {
