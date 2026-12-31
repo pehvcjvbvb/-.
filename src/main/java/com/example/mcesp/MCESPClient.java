@@ -90,241 +90,297 @@ public class MCESPClient implements ClientModInitializer {
             }
         });
 
-        HudRenderCallback.EVENT.register((context, tickCounter) -> {
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client.player == null || client.world == null || client.options.hudHidden) {
-                return;
-            }
+            if (client.player == null || client.world == null || client.options.hudHidden) return;
 
-            float delta = tickCounter.getTickProgress(true);
-            int screenW = context.getScaledWindowWidth();
-            int screenH = context.getScaledWindowHeight();
-
-            Vec3d camPos = client.gameRenderer.getCamera().getCameraPos();
-            float yaw = client.gameRenderer.getCamera().getYaw();
-            float pitch = client.gameRenderer.getCamera().getPitch();
-            double fov = client.options.getFov().getValue();
-
-            // 1. РЕНТГЕН (X-Ray)
             if (ModConfig.xrayEnabled && !cachedOres.isEmpty()) {
-                for (OreTarget ore : cachedOres) {
-                    Vec3d center = Vec3d.ofCenter(ore.pos());
-                    double dist = camPos.distanceTo(center);
-                    if (dist > 28.0) continue;
-
-                    Vec3d screen = worldToScreen(client, center, camPos, yaw, pitch, fov, screenW, screenH);
-                    if (screen != null) {
-                        int sx = (int) screen.x;
-                        int sy = (int) screen.y;
-                        int size = MathHelper.clamp((int) (130.0 / Math.max(1.5, dist)), 4, 20);
-                        drawOutlineBox(context, sx - size, sy - size, sx + size, sy + size, ore.color());
-                    }
-                }
+                renderBlockTargets(drawContext, client, cachedOres, 0.45);
             }
 
-            // 2. CHEST ESP
             if (ModConfig.chestEspEnabled && !cachedChests.isEmpty()) {
-                for (OreTarget chest : cachedChests) {
-                    Vec3d center = Vec3d.ofCenter(chest.pos());
-                    double dist = camPos.distanceTo(center);
-                    if (dist > 36.0) continue;
-
-                    Vec3d screen = worldToScreen(client, center, camPos, yaw, pitch, fov, screenW, screenH);
-                    if (screen != null) {
-                        int sx = (int) screen.x;
-                        int sy = (int) screen.y;
-                        int size = MathHelper.clamp((int) (140.0 / Math.max(1.5, dist)), 5, 22);
-                        drawOutlineBox(context, sx - size, sy - size, sx + size, sy + size, chest.color());
-                    }
-                }
+                renderBlockTargets(drawContext, client, cachedChests, 0.55);
             }
 
-            // 3. 2D ESP И ТРАССЕРЫ
             if (ModConfig.espEnabled || ModConfig.tracersEnabled) {
-                for (Entity entity : client.world.getEntities()) {
-                    if (entity == client.player || !entity.isAlive() || !(entity instanceof LivingEntity living)) continue;
-                    if (!ModConfig.matchesTargetFilter(entity)) continue;
-
-                    double dist = client.player.distanceTo(entity);
-                    if (dist > ModConfig.espRange) continue;
-
-                    Vec3d lerpedPos = entity.getLerpedPos(delta);
-                    Vec3d footPos = lerpedPos;
-                    Vec3d headPos = lerpedPos.add(0, entity.getHeight() + 0.15, 0);
-                    Vec3d midPos = lerpedPos.add(0, entity.getHeight() * 0.5, 0);
-
-                    int color = (entity instanceof PlayerEntity) ? 0xFFFF3355 :
-                                (entity instanceof HostileEntity) ? 0xFFFF8800 : 0xFF33FF77;
-
-                    if (ModConfig.tracersEnabled) {
-                        Vec3d targetScreen = worldToScreen(client, midPos, camPos, yaw, pitch, fov, screenW, screenH);
-                        if (targetScreen != null) {
-                            drawLine(context, screenW / 2, screenH - 12, (int) targetScreen.x, (int) targetScreen.y, color);
-                        }
-                    }
-
-                    if (ModConfig.espEnabled) {
-                        Vec3d topS = worldToScreen(client, headPos, camPos, yaw, pitch, fov, screenW, screenH);
-                        Vec3d botS = worldToScreen(client, footPos, camPos, yaw, pitch, fov, screenW, screenH);
-
-                        if (topS != null && botS != null && botS.y > topS.y) {
-                            int h = (int) (botS.y - topS.y);
-                            int w = Math.max(8, (int) (h * 0.55));
-                            int cx = (int) ((topS.x + botS.x) * 0.5);
-                            int x1 = cx - w / 2;
-                            int y1 = (int) topS.y;
-                            int x2 = cx + w / 2;
-                            int y2 = (int) botS.y;
-
-                            drawOutlineBox(context, x1, y1, x2, y2, color);
-
-                            float hpRatio = MathHelper.clamp(living.getHealth() / Math.max(1f, living.getMaxHealth()), 0f, 1f);
-                            int barH = (int) (h * hpRatio);
-                            int hpColor = hpRatio > 0.5f ? 0xFF33FF55 : (hpRatio > 0.25f ? 0xFFFFCC00 : 0xFFFF3333);
-                            context.fill(x1 - 4, y1, x1 - 2, y2, 0x90000000);
-                            context.fill(x1 - 4, y2 - barH, x1 - 2, y2, hpColor);
-
-                            if (dist < 40.0) {
-                                String label = entity.getName().getString() + " §7[" + (int) dist + "m]";
-                                int textW = client.textRenderer.getWidth(label);
-                                context.drawTextWithShadow(client.textRenderer, Text.literal(label), cx - textW / 2, y1 - 10, 0xFFFFFFFF);
-                            }
-                        }
-                    }
-                }
+                render2DEspAndTracers(drawContext, client);
             }
 
-            // 4. DARK HUD СО СЧЕТЧИКОМ FPS
             if (ModConfig.hudEnabled) {
-                int fps = client.getCurrentFps();
-                Text title = Text.literal("Gemini")
-                        .formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD)
-                        .append(Text.literal("Cheat").formatted(Formatting.AQUA, Formatting.BOLD))
-                        .append(Text.literal(" | FPS: " + fps).formatted(Formatting.GRAY));
-
-                int w = client.textRenderer.getWidth(title);
-                context.fill(4, 4, w + 12, 18, 0xC80D1018);
-                context.fill(4, 17, w + 12, 18, 0xFF6E56CF);
-                context.drawTextWithShadow(client.textRenderer, title, 8, 7, 0xFFFFFF);
+                renderDarkHud(drawContext, client);
             }
         });
     }
+
     private static void scanNearbyOres(MinecraftClient client) {
         cachedOres.clear();
-        if (client.player == null || client.world == null) return;
+        BlockPos playerPos = client.player.getBlockPos();
+        int radius = 16;
 
-        BlockPos pPos = client.player.getBlockPos();
-        int r = 18;
-        int rY = 14;
-
-        for (int x = -r; x <= r; x++) {
-            for (int y = -rY; y <= rY; y++) {
-                for (int z = -r; z <= r; z++) {
-                    BlockPos pos = pPos.add(x, y, z);
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = playerPos.add(dx, dy, dz);
                     Block block = client.world.getBlockState(pos).getBlock();
-
-                    int color = 0;
-                    if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) {
-                        color = 0xFF00FFFF;
-                    } else if (block == Blocks.ANCIENT_DEBRIS) {
-                        color = 0xFFFF4422;
-                    } else if (block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE) {
-                        color = 0xFF22FF44;
-                    } else if (block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE) {
-                        color = 0xFFFFDD00;
-                    } else if (block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE) {
-                        color = 0xFFD8AF93;
-                    }
-
+                    int color = getOreColor(block);
                     if (color != 0) {
                         cachedOres.add(new OreTarget(pos, color));
+                        if (cachedOres.size() >= 80) return;
                     }
                 }
             }
         }
+    }
+
+    private static int getOreColor(Block block) {
+        if (block == Blocks.DIAMOND_ORE || block == Blocks.DEEPSLATE_DIAMOND_ORE) return 0xFF00FFFF;
+        if (block == Blocks.ANCIENT_DEBRIS) return 0xFFFF4422;
+        if (block == Blocks.EMERALD_ORE || block == Blocks.DEEPSLATE_EMERALD_ORE) return 0xFF22FF44;
+        if (block == Blocks.GOLD_ORE || block == Blocks.DEEPSLATE_GOLD_ORE || block == Blocks.NETHER_GOLD_ORE) return 0xFFFFDD00;
+        if (block == Blocks.IRON_ORE || block == Blocks.DEEPSLATE_IRON_ORE) return 0xFFFFAA77;
+        return 0;
     }
 
     private static void scanNearbyChests(MinecraftClient client) {
         cachedChests.clear();
-        if (client.player == null || client.world == null) return;
+        BlockPos playerPos = client.player.getBlockPos();
+        int radius = 28;
+        int radiusY = 16;
 
-        BlockPos pPos = client.player.getBlockPos();
-        int r = 28;
-        int rY = 16;
-
-        for (int x = -r; x <= r; x++) {
-            for (int y = -rY; y <= rY; y++) {
-                for (int z = -r; z <= r; z++) {
-                    BlockPos pos = pPos.add(x, y, z);
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radiusY; dy <= radiusY; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = playerPos.add(dx, dy, dz);
                     Block block = client.world.getBlockState(pos).getBlock();
-
-                    int color = 0;
-                    if (block == Blocks.CHEST || block == Blocks.BARREL) {
-                        color = 0xFFFFAA00;
-                    } else if (block == Blocks.TRAPPED_CHEST) {
-                        color = 0xFFFF3333;
-                    } else if (block == Blocks.ENDER_CHEST) {
-                        color = 0xFFB432FF;
-                    } else if (block instanceof ShulkerBoxBlock) {
-                        color = 0xFFFF55CC;
-                    }
-
+                    int color = getChestColor(block);
                     if (color != 0) {
                         cachedChests.add(new OreTarget(pos, color));
+                        if (cachedChests.size() >= 80) return;
                     }
                 }
             }
         }
     }
 
-    private static Vec3d worldToScreen(MinecraftClient client, Vec3d target, Vec3d camPos, float yaw, float pitch, double fov, int screenW, int screenH) {
-        Vec3d rel = target.subtract(camPos);
+    private static int getChestColor(Block block) {
+        if (block == Blocks.CHEST || block == Blocks.BARREL) return 0xFFFFAA00;
+        if (block == Blocks.TRAPPED_CHEST) return 0xFFFF3333;
+        if (block == Blocks.ENDER_CHEST) return 0xFFB432FF;
+        if (block instanceof ShulkerBoxBlock) return 0xFFFF55CC;
+        return 0;
+    }
+
+    private static void renderDarkHud(DrawContext context, MinecraftClient client) {
+        List<String> active = new ArrayList<>();
+        if (ModConfig.espEnabled) active.add("ESP");
+        if (ModConfig.tracersEnabled) active.add("Tracers");
+        if (ModConfig.xrayEnabled) active.add("X-Ray");
+        if (ModConfig.chestEspEnabled) active.add("ChestESP");
+        if (ModConfig.killAuraEnabled) active.add("KillAura");
+        if (ModConfig.aimBotEnabled) active.add("AimBot");
+        if (ModConfig.triggerBotEnabled) active.add("TriggerBot");
+        if (ModConfig.autoSprintEnabled) active.add("AutoSprint");
+        if (ModConfig.autoTotemEnabled) active.add("AutoTotem");
+        if (ModConfig.fullBrightEnabled) active.add("FullBright");
+        if (ModConfig.noFallEnabled) active.add("NoFall");
+        if (ModConfig.flightEnabled) active.add("Flight");
+        if (ModConfig.speedEnabled) active.add("Speed");
+        if (ModConfig.safeWalkEnabled) active.add("SafeWalk");
+
+        int fps = client.getCurrentFps();
+        int boxWidth = 132;
+        int boxHeight = 18 + active.size() * 11;
+
+        context.fill(6, 6, 6 + boxWidth, 6 + boxHeight, 0xD50B0E17);
+        context.fill(6, 6, 8, 6 + boxHeight, 0xFF9D4EDD);
+
+        Text title = Text.literal("Gemini").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD)
+                .append(Text.literal("Cheat").formatted(Formatting.AQUA, Formatting.BOLD))
+                .append(Text.literal(" | ").formatted(Formatting.GRAY))
+                .append(Text.literal(fps + " FPS").formatted(Formatting.WHITE, Formatting.BOLD));
+
+        context.drawTextWithShadow(client.textRenderer, title, 12, 10, 0xFFFFFFFF);
+
+        int y = 23;
+        for (String name : active) {
+            Text item = Text.literal("• ").formatted(Formatting.AQUA)
+                    .append(Text.literal(name).formatted(Formatting.WHITE));
+            context.drawTextWithShadow(client.textRenderer, item, 12, y, 0xFFFFFFFF);
+            y += 11;
+        }
+    }
+    private static void renderBlockTargets(DrawContext context, MinecraftClient client, List<OreTarget> targets, double scale) {
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+
+        Vec3d camPos = client.player.getEyePos();
+        float yaw = client.player.getYaw();
+        float pitch = client.player.getPitch();
+        double fov = client.options.getFov().getValue();
 
         double yawRad = Math.toRadians(yaw);
         double pitchRad = Math.toRadians(pitch);
 
-        double sinY = Math.sin(yawRad);
-        double cosY = Math.cos(yawRad);
-        double x1 = -rel.x * cosY - rel.z * sinY;
-        double z1 = -rel.x * sinY + rel.z * cosY;
+        Vec3d forward = new Vec3d(
+                -Math.sin(yawRad) * Math.cos(pitchRad),
+                -Math.sin(pitchRad),
+                Math.cos(yawRad) * Math.cos(pitchRad)
+        ).normalize();
+        Vec3d right = forward.crossProduct(new Vec3d(0, 1, 0)).normalize();
+        Vec3d up = right.crossProduct(forward).normalize();
 
-        double sinP = Math.sin(pitchRad);
-        double cosP = Math.cos(pitchRad);
-        double y2 = rel.y * cosP - z1 * sinP;
-        double z2 = rel.y * sinP + z1 * cosP;
+        double tanHalfFov = Math.tan(Math.toRadians(fov / 2.0));
+        double aspect = (double) width / (double) height;
 
-        if (z2 <= 0.1) return null;
+        for (OreTarget target : targets) {
+            double relX = (target.pos().getX() + 0.5) - camPos.x;
+            double relY = (target.pos().getY() + 0.5) - camPos.y;
+            double relZ = (target.pos().getZ() + 0.5) - camPos.z;
 
-        double aspect = (double) screenW / (double) screenH;
-        double tanHalfFov = Math.tan(Math.toRadians(fov * 0.5));
+            double z = relX * forward.x + relY * forward.y + relZ * forward.z;
+            if (z <= 0.2) continue;
 
-        double ndcX = x1 / (z2 * tanHalfFov * aspect);
-        double ndcY = y2 / (z2 * tanHalfFov);
+            double x = relX * right.x + relY * right.y + relZ * right.z;
+            double y = relX * up.x + relY * up.y + relZ * up.z;
 
-        double sx = (ndcX + 1.0) * 0.5 * screenW;
-        double sy = (1.0 - ndcY) * 0.5 * screenH;
+            double ndcX = x / (z * tanHalfFov * aspect);
+            double ndcY = y / (z * tanHalfFov);
 
-        if (sx < -200 || sx > screenW + 200 || sy < -200 || sy > screenH + 200) return null;
-        return new Vec3d(sx, sy, z2);
+            int screenX = (int) ((ndcX + 1.0) * 0.5 * width);
+            int screenY = (int) ((1.0 - ndcY) * 0.5 * height);
+
+            if (screenX < 0 || screenX > width || screenY < 0 || screenY > height) continue;
+
+            int halfSize = MathHelper.clamp((int) ((scale / z) * (height / (2.0 * tanHalfFov))), 3, 24);
+            int left = screenX - halfSize;
+            int top = screenY - halfSize;
+            int rightX = screenX + halfSize;
+            int bottom = screenY + halfSize;
+
+            context.fill(left, top, rightX, top + 1, target.color());
+            context.fill(left, bottom - 1, rightX, bottom, target.color());
+            context.fill(left, top, left + 1, bottom, target.color());
+            context.fill(rightX - 1, top, rightX, bottom, target.color());
+        }
     }
 
-    private static void drawOutlineBox(DrawContext context, int x1, int y1, int x2, int y2, int color) {
-        context.fill(x1, y1, x2, y1 + 1, color);
-        context.fill(x1, y2 - 1, x2, y2, color);
-        context.fill(x1, y1, x1 + 1, y2, color);
-        context.fill(x2 - 1, y1, x2, y2, color);
+    private static void render2DEspAndTracers(DrawContext context, MinecraftClient client) {
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+        int centerX = width / 2;
+        int centerY = height / 2;
+
+        Vec3d camPos = client.player.getEyePos();
+        float yaw = client.player.getYaw();
+        float pitch = client.player.getPitch();
+        double fov = client.options.getFov().getValue();
+
+        double yawRad = Math.toRadians(yaw);
+        double pitchRad = Math.toRadians(pitch);
+
+        Vec3d forward = new Vec3d(
+                -Math.sin(yawRad) * Math.cos(pitchRad),
+                -Math.sin(pitchRad),
+                Math.cos(yawRad) * Math.cos(pitchRad)
+        ).normalize();
+        Vec3d right = forward.crossProduct(new Vec3d(0, 1, 0)).normalize();
+        Vec3d up = right.crossProduct(forward).normalize();
+
+        double tanHalfFov = Math.tan(Math.toRadians(fov / 2.0));
+        double aspect = (double) width / (double) height;
+        double maxDistSq = ModConfig.espRange * ModConfig.espRange;
+
+        int tracersDrawn = 0;
+
+        for (Entity entity : client.world.getEntities()) {
+            if (entity == client.player || !(entity instanceof LivingEntity living) || !living.isAlive()) {
+                continue;
+            }
+            if (!ModConfig.matchesTargetFilter(entity)) {
+                continue;
+            }
+
+            double distSq = client.player.squaredDistanceTo(entity);
+            if (distSq > maxDistSq) continue;
+
+            double relX = entity.getX() - camPos.x;
+            double relY = (entity.getY() + entity.getHeight() * 0.5) - camPos.y;
+            double relZ = entity.getZ() - camPos.z;
+
+            double z = relX * forward.x + relY * forward.y + relZ * forward.z;
+            double x = relX * right.x + relY * right.y + relZ * right.z;
+            double y = relX * up.x + relY * up.y + relZ * up.z;
+
+            int color = (entity instanceof PlayerEntity) ? 0xFFFF2222 :
+                        (entity instanceof HostileEntity) ? 0xFFFF8800 : 0xFF22FF44;
+
+            if (ModConfig.tracersEnabled && tracersDrawn < 12) {
+                double zSafe = (z <= 0.1) ? 0.1 : z;
+                double ndcX = x / (zSafe * tanHalfFov * aspect);
+                double ndcY = y / (zSafe * tanHalfFov);
+                if (z <= 0.1) {
+                    ndcY = -Math.abs(ndcY) - 1.0;
+                }
+
+                int tracerX = MathHelper.clamp((int) ((ndcX + 1.0) * 0.5 * width), 4, width - 4);
+                int tracerY = MathHelper.clamp((int) ((1.0 - ndcY) * 0.5 * height), 4, height - 4);
+                drawLineFast(context, centerX, centerY, tracerX, tracerY, color);
+                tracersDrawn++;
+            }
+
+            if (!ModConfig.espEnabled || z <= 0.1) continue;
+
+            double ndcX = x / (z * tanHalfFov * aspect);
+            double ndcY = y / (z * tanHalfFov);
+
+            int screenX = (int) ((ndcX + 1.0) * 0.5 * width);
+            int screenY = (int) ((1.0 - ndcY) * 0.5 * height);
+
+            if (screenX < -50 || screenX > width + 50 || screenY < -50 || screenY > height + 50) {
+                continue;
+            }
+
+            int boxH = MathHelper.clamp((int) ((entity.getHeight() / z) * (height / (2.0 * tanHalfFov))), 12, height);
+            int boxW = Math.max(8, boxH / 2);
+
+            int left = screenX - boxW / 2;
+            int top = screenY - boxH / 2;
+            int rightX = screenX + boxW / 2;
+            int bottom = screenY + boxH / 2;
+
+            context.fill(left, top, rightX, top + 1, color);
+            context.fill(left, bottom - 1, rightX, bottom, color);
+            context.fill(left, top, left + 1, bottom, color);
+            context.fill(rightX - 1, top, rightX, bottom, color);
+
+            float maxHp = Math.max(1.0f, living.getMaxHealth());
+            float currentHp = MathHelper.clamp(living.getHealth(), 0.0f, maxHp);
+            float hpPercent = currentHp / maxHp;
+
+            int barLeft = left - 4;
+            int barRight = left - 2;
+            int filledHeight = (int) (bottom - top) * (int) (hpPercent * 100) / 100;
+            int barTop = bottom - filledHeight;
+
+            int hpColor = (hpPercent > 0.6f) ? 0xFF22FF44 : (hpPercent > 0.3f ? 0xFFFFDD22 : 0xFFFF2222);
+
+            context.fill(barLeft - 1, top - 1, barRight + 1, bottom + 1, 0xAA000000);
+            context.fill(barLeft, barTop, barRight, bottom, hpColor);
+
+            int dist = (int) Math.sqrt(distSq);
+            String label = entity.getName().getString() + " [" + dist + "m] " + (int) Math.ceil(currentHp + living.getAbsorptionAmount()) + "❤";
+            context.drawTextWithShadow(client.textRenderer, Text.literal(label), left, top - 10, 0xFFFFFFFF);
+        }
     }
 
-    private static void drawLine(DrawContext context, int x1, int y1, int x2, int y2, int color) {
-        int steps = 24;
-        for (int i = 0; i < steps; i++) {
-            float t1 = (float) i / steps;
-            float t2 = (float) (i + 1) / steps;
-            int px1 = (int) (x1 + (x2 - x1) * t1);
-            int py1 = (int) (y1 + (y2 - y1) * t1);
-            int px2 = (int) (x1 + (x2 - x1) * t2);
-            int py2 = (int) (y1 + (y2 - y1) * t2);
-            context.fill(Math.min(px1, px2), Math.min(py1, py2), Math.max(px1, px2) + 1, Math.max(py1, py2) + 1, color);
+    private static void drawLineFast(DrawContext context, int x0, int y0, int x1, int y1, int color) {
+        int dx = x1 - x0;
+        int dy = y1 - y0;
+        int segments = 24;
+        for (int i = 0; i <= segments; i++) {
+            int px = x0 + (dx * i) / segments;
+            int py = y0 + (dy * i) / segments;
+            context.fill(px, py, px + 2, py + 2, color);
         }
     }
 }
