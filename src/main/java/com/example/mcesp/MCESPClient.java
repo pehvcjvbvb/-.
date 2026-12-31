@@ -32,17 +32,13 @@ public class MCESPClient implements ClientModInitializer {
     private static int xrayScanTimer = 0;
 
     private record OreTarget(BlockPos pos, int color) {}
-
     @Override
     public void onInitializeClient() {
-        MENU_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.mcesp.menu",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
-                KeyBinding.Category.MISC
-        ));
+        ModConfig.load();
 
-        AIM_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        MENU_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            
+    
                 "key.mcesp.aimbot",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
