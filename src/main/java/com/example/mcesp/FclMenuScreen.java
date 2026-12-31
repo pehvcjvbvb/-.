@@ -19,7 +19,7 @@ public class FclMenuScreen extends Screen {
     @Override
     protected void init() {
         int cols = 3;
-        this.colWidth = Math.min(125, (this.width - 40) / cols);
+        this.colWidth = Math.max(80, Math.min(125, (this.width - 40) / cols));
         this.gapX = 8;
         int totalWidth = cols * colWidth + (cols - 1) * gapX;
         this.startX = (this.width - totalWidth) / 2;
@@ -72,15 +72,20 @@ public class FclMenuScreen extends Screen {
             button.setMessage(getToggleText("Рентген", ModConfig.xrayEnabled));
         }).dimensions(c2X, startY + 20 + stepY * 2, colWidth, btnH).build());
 
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("ChestESP", ModConfig.chestEspEnabled), button -> {
+            ModConfig.chestEspEnabled = !ModConfig.chestEspEnabled;
+            button.setMessage(getToggleText("ChestESP", ModConfig.chestEspEnabled));
+        }).dimensions(c2X, startY + 20 + stepY * 3, colWidth, btnH).build());
+
         this.addDrawableChild(ButtonWidget.builder(getToggleText("FullBright", ModConfig.fullBrightEnabled), button -> {
             ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
             button.setMessage(getToggleText("FullBright", ModConfig.fullBrightEnabled));
-        }).dimensions(c2X, startY + 20 + stepY * 3, colWidth, btnH).build());
+        }).dimensions(c2X, startY + 20 + stepY * 4, colWidth, btnH).build());
 
         this.addDrawableChild(ButtonWidget.builder(getToggleText("HUD", ModConfig.hudEnabled), button -> {
             ModConfig.hudEnabled = !ModConfig.hudEnabled;
             button.setMessage(getToggleText("HUD", ModConfig.hudEnabled));
-        }).dimensions(c2X, startY + 20 + stepY * 4, colWidth, btnH).build());
+        }).dimensions(c2X, startY + 20 + stepY * 5, colWidth, btnH).build());
 
         // --- КОЛОНКА 3: НАСТРОЙКИ И ДВИЖЕНИЕ ---
         int c3X = startX + (colWidth + gapX) * 2;
@@ -123,7 +128,7 @@ public class FclMenuScreen extends Screen {
             button.setMessage(getToggleText("SafeWalk", ModConfig.safeWalkEnabled));
         }).dimensions(c3X, startY + 20 + stepY * 6, colWidth, btnH).build());
 
-        // Кнопка закрытия строго под панелями (не перекрывает SafeWalk)
+        // Кнопка закрытия строго под панелями
         int panelHeight = 20 + 21 * 7 + 3;
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button -> this.close())
                 .dimensions(this.width / 2 - 60, startY + panelHeight + 8, 120, 19).build());
