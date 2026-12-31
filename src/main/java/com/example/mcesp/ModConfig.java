@@ -24,6 +24,7 @@ public class ModConfig {
     public static boolean espEnabled = false;
     public static boolean tracersEnabled = false;
     public static boolean xrayEnabled = false;
+    public static boolean chestEspEnabled = false;
     public static boolean fullBrightEnabled = false;
     public static boolean hudEnabled = true;
 
@@ -63,6 +64,7 @@ public class ModConfig {
             data.espEnabled = espEnabled;
             data.tracersEnabled = tracersEnabled;
             data.xrayEnabled = xrayEnabled;
+            data.chestEspEnabled = chestEspEnabled;
             data.fullBrightEnabled = fullBrightEnabled;
             data.hudEnabled = hudEnabled;
 
@@ -102,6 +104,7 @@ public class ModConfig {
                 espEnabled = data.espEnabled;
                 tracersEnabled = data.tracersEnabled;
                 xrayEnabled = data.xrayEnabled;
+                chestEspEnabled = data.chestEspEnabled;
                 fullBrightEnabled = data.fullBrightEnabled;
                 hudEnabled = data.hudEnabled;
 
@@ -128,6 +131,7 @@ public class ModConfig {
         boolean espEnabled;
         boolean tracersEnabled;
         boolean xrayEnabled;
+        boolean chestEspEnabled;
         boolean fullBrightEnabled;
         boolean hudEnabled = true;
 
