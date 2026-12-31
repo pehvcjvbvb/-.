@@ -30,110 +30,117 @@ public class FclMenuScreen extends Screen {
 
         // --- КОЛОНКА 1: БОЕВАЯ ---
         int c1X = startX;
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("KillAura", ModConfig.killAuraEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("KillAura", ModConfig.killAuraEnabled), button -> {
             ModConfig.killAuraEnabled = !ModConfig.killAuraEnabled;
-            btn.setMessage(getToggleText("KillAura", ModConfig.killAuraEnabled));
+            button.setMessage(getToggleText("KillAura", ModConfig.killAuraEnabled));
         }).dimensions(c1X, startY + 20, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("AimBot", ModConfig.aimBotEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("AimBot", ModConfig.aimBotEnabled), button -> {
             ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
-            btn.setMessage(getToggleText("AimBot", ModConfig.aimBotEnabled));
+            button.setMessage(getToggleText("AimBot", ModConfig.aimBotEnabled));
         }).dimensions(c1X, startY + 20 + stepY, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("TriggerBot", ModConfig.triggerBotEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("TriggerBot", ModConfig.triggerBotEnabled), button -> {
             ModConfig.triggerBotEnabled = !ModConfig.triggerBotEnabled;
-            btn.setMessage(getToggleText("TriggerBot", ModConfig.triggerBotEnabled));
+            button.setMessage(getToggleText("TriggerBot", ModConfig.triggerBotEnabled));
         }).dimensions(c1X, startY + 20 + stepY * 2, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoSprint", ModConfig.autoSprintEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoSprint", ModConfig.autoSprintEnabled), button -> {
             ModConfig.autoSprintEnabled = !ModConfig.autoSprintEnabled;
-            btn.setMessage(getToggleText("AutoSprint", ModConfig.autoSprintEnabled));
+            button.setMessage(getToggleText("AutoSprint", ModConfig.autoSprintEnabled));
         }).dimensions(c1X, startY + 20 + stepY * 3, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoTotem", ModConfig.autoTotemEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("AutoTotem", ModConfig.autoTotemEnabled), button -> {
             ModConfig.autoTotemEnabled = !ModConfig.autoTotemEnabled;
-            btn.setMessage(getToggleText("AutoTotem", ModConfig.autoTotemEnabled));
+            button.setMessage(getToggleText("AutoTotem", ModConfig.autoTotemEnabled));
         }).dimensions(c1X, startY + 20 + stepY * 4, colWidth, btnH).build());
 
         // --- КОЛОНКА 2: ВИЗУАЛ ---
         int c2X = startX + colWidth + gapX;
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("ESP", ModConfig.espEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("ESP", ModConfig.espEnabled), button -> {
             ModConfig.espEnabled = !ModConfig.espEnabled;
-            btn.setMessage(getToggleText("ESP", ModConfig.espEnabled));
+            button.setMessage(getToggleText("ESP", ModConfig.espEnabled));
         }).dimensions(c2X, startY + 20, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("Tracers", ModConfig.tracersEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("Трассеры", ModConfig.tracersEnabled), button -> {
             ModConfig.tracersEnabled = !ModConfig.tracersEnabled;
-            btn.setMessage(getToggleText("Tracers", ModConfig.tracersEnabled));
+            button.setMessage(getToggleText("Трассеры", ModConfig.tracersEnabled));
         }).dimensions(c2X, startY + 20 + stepY, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("X-Ray", ModConfig.xrayEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("Рентген", ModConfig.xrayEnabled), button -> {
             ModConfig.xrayEnabled = !ModConfig.xrayEnabled;
-            btn.setMessage(getToggleText("X-Ray", ModConfig.xrayEnabled));
+            button.setMessage(getToggleText("Рентген", ModConfig.xrayEnabled));
         }).dimensions(c2X, startY + 20 + stepY * 2, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("FullBright", ModConfig.fullBrightEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("FullBright", ModConfig.fullBrightEnabled), button -> {
             ModConfig.fullBrightEnabled = !ModConfig.fullBrightEnabled;
-            btn.setMessage(getToggleText("FullBright", ModConfig.fullBrightEnabled));
+            button.setMessage(getToggleText("FullBright", ModConfig.fullBrightEnabled));
         }).dimensions(c2X, startY + 20 + stepY * 3, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("HUD", ModConfig.hudEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("HUD", ModConfig.hudEnabled), button -> {
             ModConfig.hudEnabled = !ModConfig.hudEnabled;
-            btn.setMessage(getToggleText("HUD", ModConfig.hudEnabled));
+            button.setMessage(getToggleText("HUD", ModConfig.hudEnabled));
         }).dimensions(c2X, startY + 20 + stepY * 4, colWidth, btnH).build());
 
         // --- КОЛОНКА 3: НАСТРОЙКИ И ДВИЖЕНИЕ ---
         int c3X = startX + (colWidth + gapX) * 2;
-        this.addDrawableChild(ButtonWidget.builder(getTargetModeText(), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getTargetModeText(), button -> {
             ModConfig.targetMode = (ModConfig.targetMode + 1) % 4;
-            btn.setMessage(getTargetModeText());
+            button.setMessage(getTargetModeText());
         }).dimensions(c3X, startY + 20, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getAimRangeText(), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getAimRangeText(), button -> {
             if (ModConfig.aimRange == 4.5) ModConfig.aimRange = 5.5;
             else if (ModConfig.aimRange == 5.5) ModConfig.aimRange = 7.0;
             else ModConfig.aimRange = 4.5;
-            btn.setMessage(getAimRangeText());
+            button.setMessage(getAimRangeText());
         }).dimensions(c3X, startY + 20 + stepY, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getEspRangeText(), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getEspRangeText(), button -> {
             if (ModConfig.espRange == 30.0) ModConfig.espRange = 60.0;
             else if (ModConfig.espRange == 60.0) ModConfig.espRange = 120.0;
             else ModConfig.espRange = 30.0;
-            btn.setMessage(getEspRangeText());
+            button.setMessage(getEspRangeText());
         }).dimensions(c3X, startY + 20 + stepY * 2, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("NoFall", ModConfig.noFallEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("NoFall", ModConfig.noFallEnabled), button -> {
             ModConfig.noFallEnabled = !ModConfig.noFallEnabled;
-            btn.setMessage(getToggleText("NoFall", ModConfig.noFallEnabled));
+            button.setMessage(getToggleText("NoFall", ModConfig.noFallEnabled));
         }).dimensions(c3X, startY + 20 + stepY * 3, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("Flight", ModConfig.flightEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("Полет", ModConfig.flightEnabled), button -> {
             ModConfig.flightEnabled = !ModConfig.flightEnabled;
-            btn.setMessage(getToggleText("Flight", ModConfig.flightEnabled));
+            button.setMessage(getToggleText("Полет", ModConfig.flightEnabled));
         }).dimensions(c3X, startY + 20 + stepY * 4, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("Speed", ModConfig.speedEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("Скорость", ModConfig.speedEnabled), button -> {
             ModConfig.speedEnabled = !ModConfig.speedEnabled;
-            btn.setMessage(getToggleText("Speed", ModConfig.speedEnabled));
+            button.setMessage(getToggleText("Скорость", ModConfig.speedEnabled));
         }).dimensions(c3X, startY + 20 + stepY * 5, colWidth, btnH).build());
 
-        this.addDrawableChild(ButtonWidget.builder(getToggleText("SafeWalk", ModConfig.safeWalkEnabled), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(getToggleText("SafeWalk", ModConfig.safeWalkEnabled), button -> {
             ModConfig.safeWalkEnabled = !ModConfig.safeWalkEnabled;
-            btn.setMessage(getToggleText("SafeWalk", ModConfig.safeWalkEnabled));
+            button.setMessage(getToggleText("SafeWalk", ModConfig.safeWalkEnabled));
         }).dimensions(c3X, startY + 20 + stepY * 6, colWidth, btnH).build());
 
-        // Кнопка закрытия
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), btn -> this.close())
-            .dimensions(this.width / 2 - 60, startY + 20 + stepY * 7 + 6, 120, 19).build());
+        // Кнопка закрытия строго под панелями (не перекрывает SafeWalk)
+        int panelHeight = 20 + 21 * 7 + 3;
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button -> this.close())
+                .dimensions(this.width / 2 - 60, startY + panelHeight + 8, 120, 19).build());
+    }
+
+    @Override
+    public void close() {
+        ModConfig.save();
+        super.close();
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, 0xA607090F);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 10, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§d§lGemini§b§lCheat §8| §71.21.11"), this.width / 2, 8, 0xFFFFFF);
 
-        String[] headers = {"Бой", "Визуал", "Разное"};
+        String[] titles = {"Бой", "Визуал", "Разное"};
         int panelHeight = 20 + 21 * 7 + 3;
 
         for (int i = 0; i < 3; i++) {
@@ -141,7 +148,7 @@ public class FclMenuScreen extends Screen {
             context.fill(x - 2, startY, x + colWidth + 2, startY + panelHeight, 0xF00D1018);
             context.fill(x - 2, startY, x + colWidth + 2, startY + 17, 0xFF141926);
             context.fill(x - 2, startY + 16, x + colWidth + 2, startY + 17, 0xFF6E56CF);
-            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§f§l" + headers[i]), x + colWidth / 2, startY + 4, 0xFFFFFF);
+            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("§f§l" + titles[i]), x + colWidth / 2, startY + 4, 0xFFFFFF);
         }
 
         super.render(context, mouseX, mouseY, delta);
