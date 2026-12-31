@@ -32,13 +32,19 @@ public class MCESPClient implements ClientModInitializer {
     private static int xrayScanTimer = 0;
 
     private record OreTarget(BlockPos pos, int color) {}
+
     @Override
     public void onInitializeClient() {
         ModConfig.load();
 
         MENU_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-            
-    
+                "key.mcesp.menu",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                KeyBinding.Category.MISC
+        ));
+
+        AIM_KEY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mcesp.aimbot",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_R,
@@ -46,14 +52,18 @@ public class MCESPClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (MENU_KEY.wasPressed()) {
-                if (client.currentScreen == null) {
-                    client.setScreen(new FclMenuScreen());
+            if (MENU_KEY != null) {
+                while (MENU_KEY.wasPressed()) {
+                    if (client.currentScreen == null) {
+                        client.setScreen(new FclMenuScreen());
+                    }
                 }
             }
 
-            while (AIM_KEY.wasPressed()) {
-                ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
+            if (AIM_KEY != null) {
+                while (AIM_KEY.wasPressed()) {
+                    ModConfig.aimBotEnabled = !ModConfig.aimBotEnabled;
+                }
             }
 
             CombatModules.onTick(client);
@@ -67,6 +77,7 @@ public class MCESPClient implements ClientModInitializer {
                 cachedOres.clear();
             }
         });
+
 
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MinecraftClient client = MinecraftClient.getInstance();
